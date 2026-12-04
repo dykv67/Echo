@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Echo — музыка</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2317151f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff5e62'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23000'/%3E%3C/svg%3E">
+
+  <!-- Тема, акцентный цвет и язык выставляются до загрузки стилей, чтобы страница не «мигала».
+       Та же логика — в applyTheme() и paintAccent() в script.js. -->
+  <script>
+    try {
+      const pref = localStorage.getItem("echo.theme") || "auto";
+      const root = document.documentElement;
+      const dark = pref == "dark" || (pref != "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      if (pref == "light" || pref == "dark") root.dataset.theme = pref;
+      root.dataset.eff = dark ? "dark" : "light";
+      // язык интерфейса — сразу, чтобы стили для украинского (:root[lang="uk"]) не «мигали»
+      if (localStorage.getItem("echo.lang") == "uk") root.lang = "uk";
+      // акцентный цвет с прошлого раза (логотип, кнопки) — не ждём загрузки каталога
+      const vars = JSON.parse(localStorage.getItem("echo.acv") || "{}");
+      for (const name in vars) if (vars[name]) root.style.setProperty(name, vars[name]);
+    } catch (e) { }
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Иконки: <svg><use href="#id"/></svg>, см. icon() в script.js -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zm12 0v14L9 12z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM6 5l9 7-9 7z"/></symbol>
+<symbol id="shuf" viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2H20v-5.5l-2 2z"/></symbol>
+<symbol id="rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 10.6 19.8C5.4 15.2 2 12.1 2 8.5A4.5 4.5 0 0 1 6.5 4c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 15.5 4 4.5 4.5 0 0 1 20 8.5c0 3.6-3.4 6.7-8.6 11.3z"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><path d="M5 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M12 3 3 10.5V21h6.5v-6h5v6H21V10.5z"/></symbol>
+<symbol id="srch" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></symbol>
+<symbol id="lib" viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm4.6.5 1.9-.5 4.5 17.4-1.9.5z"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></symbol><symbol id="cal" viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 8v9h14v-9zm2 2h4v4H7z"/></symbol><symbol id="chart" viewBox="0 0 24 24"><path d="M4 19h16v2H4zM5 16h3V9H5zm5.5 0h3V4h-3zM16 16h3v-6h-3z"/></symbol><symbol id="users" viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-7 1.7-7 4v2h14v-2c0-2.3-3.7-4-7-4zm7.5-2.2a3.3 3.3 0 1 0-1.2-6.4 6 6 0 0 1 0 6.2c.4.1.8.2 1.2.2zm1.5 2.3c1.3.8 2 1.9 2 3.1V20h3v-2.2c0-1.8-2.3-3.2-5-3.6z"/></symbol><symbol id="plist" viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14-8v8.2a3 3 0 1 0 2 2.8V8h3V6z"/></symbol><symbol id="disc" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></symbol><symbol id="chat" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"/></symbol><symbol id="bulb" viewBox="0 0 24 24"><path d="M9 21.5h6V20H9zM12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm2.85 11.1-.85.6V16h-4v-2.3l-.85-.6a5 5 0 1 1 5.7 0z"/></symbol><symbol id="bug" viewBox="0 0 24 24"><path d="M20 8h-2.81a6 6 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3 7 4.41l1.62 1.63A6 6 0 0 0 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81A6 6 0 0 0 12 21a6 6 0 0 0 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20zm-6 8h-4v-2h4zm0-4h-4v-2h4z"/></symbol><symbol id="queue" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></symbol><symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M5.8 5.8a8.8 8.8 0 0 0 0 12.4M18.2 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zm2-10h8v10H8zm7.5-5-1-1h-5l-1 1H5v2h14V4z"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol><symbol id="eye" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol><symbol id="eyeoff" viewBox="0 0 24 24"><path d="M3.3 2.3 2 3.6l3.1 3.1C3.3 8 1.9 9.9 1 12c1.7 3.4 5.5 7 11 7 2 0 3.8-.5 5.3-1.3l3.1 3.1 1.3-1.3zM12 16.5a4.5 4.5 0 0 1-4.4-5.5l1.6 1.6a2.5 2.5 0 0 0 2.7 2.7l1.6 1.6c-.5.1-1 .2-1.5.2zM12 5c-1.6 0-3 .3-4.3.8l1.7 1.7c.8-.3 1.7-.5 2.6-.5a4.5 4.5 0 0 1 4.5 4.5c0 .9-.2 1.8-.5 2.6l2.9 2.9c1.6-1.3 3.1-3 4.1-5-1.7-3.4-5.5-7-11-7z"/></symbol><symbol id="notep" viewBox="0 0 24 24"><path d="M10 3v10.55A4 4 0 0 0 8 13a4 4 0 1 0 4 4V7h4V3zm8 9h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4zM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4z"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14.5A9 9 0 0 1 9.5 3a9 9 0 1 0 11.5 11.5z"/></symbol>
+</svg>
+
+<!-- Шапка: навигацию (#sd) и кнопки аккаунта (#hd) рисует script.js -->
+<header id="top"><a class="brand" href="./" data-a="reload" title="Echo — на главную">
+<svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+<defs>
+<radialGradient id="mkVinyl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3a3850"/><stop offset=".55" stop-color="#1b1a26"/><stop offset="1" stop-color="#0c0b12"/></radialGradient>
+<linearGradient id="mkLabel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ac) 55%,#fff)"/><stop offset="1" style="stop-color:var(--ac)"/></linearGradient>
+<linearGradient id="mkShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<circle cx="16" cy="16" r="15.4" fill="url(#mkVinyl)"/>
+<g fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".45"><circle cx="16" cy="16" r="13.6"/><circle cx="16" cy="16" r="12.1"/><circle cx="16" cy="16" r="10.6"/><circle cx="16" cy="16" r="9.1"/></g>
+<path d="M16 16 4.3 6.2A15.4 15.4 0 0 1 14.3.7z" fill="url(#mkShine)"/>
+<path d="M16 16 27.7 25.8A15.4 15.4 0 0 1 17.7 31.3z" fill="url(#mkShine)" opacity=".55"/>
+<circle cx="16" cy="16" r="6.4" fill="url(#mkLabel)"/>
+<circle cx="16" cy="16" r="6.4" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/>
+<circle cx="16" cy="16" r="1.5" fill="#0b0b10"/>
+<circle cx="16" cy="16" r="15.4" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/>
+</svg><span>Echo</span></a><button class="fbb" data-a="fb" aria-label="Предложить идею, сообщить о проблеме или попросить добавить музыку" title="Предложить идею, сообщить о проблеме или попросить добавить музыку">!</button><aside id="sd"></aside><div id="hd"></div></header>
+
+<!-- #np — проигрыватель с пластинкой (только на главной), #mn — текущий экран -->
+<div class="shell"><div id="np"></div><main id="mn"></main></div>
+
+<!-- Нижняя панель плеера -->
+<footer id="player">
+<div class="now"><div class="alb lnk" data-a="goalcur" title="Открыть альбом"><i class="alb-rec"></i><i class="alb-cv"></i></div><span><b id="pt" class="lnk" data-a="gocur" title="Открыть альбом"></b><small id="pa" class="lnk" data-a="goarcur" title="Открыть исполнителя"></small></span><button class="ic lk" id="ph" data-a="likecur" aria-label="В избранное"><svg><use href="#heart"/></svg></button><button class="ic mn" id="pm" data-menu="cur" aria-label="Меню трека" title="Ещё"><svg><use href="#dots"/></svg></button></div>
+<div class="ctrl"><div class="btns"><button class="tg" id="bs" data-a="shuf" aria-label="Перемешать"><svg><use href="#shuf"/></svg></button><button data-a="prev" aria-label="Предыдущий"><svg><use href="#prev"/></svg></button><button class="pp" data-a="toggle" aria-label="Играть или пауза"><svg class="i1"><use href="#play"/></svg><svg class="i2"><use href="#pause"/></svg></button><button data-a="next" aria-label="Следующий"><svg><use href="#next"/></svg></button><button class="tg" id="br" data-a="rpt" aria-label="Повтор"><svg><use href="#rep"/></svg></button></div>
+<div class="bar"><span id="t1">0:00</span><div class="trk" id="trk"><i id="fl"></i></div><span id="t2">0:00</span></div></div>
+<div class="vol"><button class="ic fsb qb" data-a="queue" aria-label="Очередь" title="Очередь"><svg><use href="#queue"/></svg></button><button class="ic fsb" data-a="fs" aria-label="На весь экран" title="На весь экран"><svg><use href="#expand"/></svg></button><div class="vbox"><svg class="vi" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="vw" pathLength="1" d="M14.56 9.43A4 4 0 0 1 14.56 14.57"/><path class="vw" pathLength="1" d="M16.86 7.5A7 7 0 0 1 16.86 16.5"/><path class="vw" pathLength="1" d="M19.16 5.57A10 10 0 0 1 19.16 18.43"/><path class="vx" d="M15.5 9.5l5 5m0-5-5 5"/></svg><span class="vsl"><input type="range" id="vl" data-vol min="0" max="100" value="70" aria-label="Громкость"></span></div></div>
+</footer>
+
+<!-- Слои поверх страницы: полноэкранный плеер, меню, уведомления, модальные окна -->
+<div id="fs" hidden role="dialog" aria-modal="true" aria-label="Плеер на весь экран"></div><div id="menu" hidden></div><div id="toasts"></div><div id="bd" hidden></div>
+<noscript><p style="padding:24px">Для работы Echo нужен включённый JavaScript.</p></noscript>
+
+<script>
+  /*
+   * Защита от автоперезагрузки сторожами файлов (dotnet watch, Live Server и т. п.).
+   * Каждое прослушивание и лайк пишут в music_app.db; сторож принимает это за правку проекта
+   * и присылает по WebSocket команду «перезагрузить». Пока идёт запись на сервер, недавно была
+   * запись или играет музыка, такие команды игнорируются. Флаги ставит script.js:
+   * __echoBusy / __echoWrite — в api(), __echoAudio — аудиоэлемент плеера.
+   */
+  (function () {
+    try {
+      const NativeWebSocket = window.WebSocket;
+      if (!NativeWebSocket) return;
+
+      const busy = () => {
+        const audio = window.__echoAudio;
+        return (window.__echoBusy | 0) > 0 || Date.now() - (window.__echoWrite || 0) < 8000 || (audio && !audio.paused);
+      };
+      const isReload = data => typeof data == "string"
+        && /reload|refresh|hotreload|restart/i.test(data)
+        && !/^\s*[{\[]\s*"(ok|ping)/i.test(data);
+
+      function GuardedWebSocket(url, protocols) {
+        const socket = protocols === undefined ? new NativeWebSocket(url) : new NativeWebSocket(url, protocols);
+        const guard = handler => function (event) {
+          if (busy() && isReload(event && event.data)) return;
+          return handler.call(socket, event);
+        };
+
+        // обработчики message подменяются обёртками; карта нужна, чтобы removeEventListener нашёл обёртку
+        const wrapped = new Map();
+        const add = socket.addEventListener.bind(socket), remove = socket.removeEventListener.bind(socket);
+        socket.addEventListener = (type, listener, options) => {
+          if (type != "message" || !listener) return add(type, listener, options);
+          const wrapper = guard(typeof listener == "function" ? listener : listener.handleEvent.bind(listener));
+          wrapped.set(listener, wrapper);
+          return add(type, wrapper, options);
+        };
+        socket.removeEventListener = (type, listener, options) => remove(type, wrapped.get(listener) || listener, options);
+
+        let onmessage = null;
+        Object.defineProperty(socket, "onmessage", {
+          get: () => onmessage && onmessage.handler,
+          set(handler) {
+            if (onmessage) remove("message", onmessage.wrapper);
+            onmessage = handler ? { handler, wrapper: guard(handler) } : null;
+            if (onmessage) add("message", onmessage.wrapper);
+          }
+        });
+        return socket;
+      }
+
+      GuardedWebSocket.prototype = NativeWebSocket.prototype;
+      ["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(k => { GuardedWebSocket[k] = NativeWebSocket[k]; });
+      window.WebSocket = GuardedWebSocket;
+
+      // перезагрузка из кода сторожа (location.reload) — просим браузер подтвердить уход, пока идёт запись
+      addEventListener("beforeunload", e => {
+        if ((window.__echoBusy | 0) > 0) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+    } catch (e) { }
+  })();
+</script>
+<script src="lang-uk.js"></script>   <!-- словарь украинского языка: подключается до script.js -->
+<script src="script.js"></script>
+</body>
+</html>

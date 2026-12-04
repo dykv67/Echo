@@ -1,0 +1,8197 @@
+/*
+ * Echo — стили интерфейса.
+ *
+ * Файл разбит на разделы по частям интерфейса; адаптивные правила (@media)
+ * стоят в конце своего раздела. Порядок правил внутри разделов важен:
+ * при равной специфичности побеждает правило, которое стоит ниже.
+ *
+ * Оглавление (раздел находится поиском по своему названию — оно стоит в шапке из «=====»):
+ *   Основа       Переменные и темы · Базовые элементы · Каркас страницы · Общие элементы
+ *   Содержимое   Шапка страницы исполнителя, альбома и плейлиста · Сетки и карточки · Списки треков ·
+ *                Круглые кнопки-иконки · Главная · Жанры · Поиск · Медиатека
+ *   Плеер        Элементы управления плеером · «Сейчас играет» · Нижняя панель плеера · Плеер на весь экран
+ *   Окна         Меню, модальные окна, уведомления · Обложка на весь экран · Панель модератора · Выбор файла
+ *   Движение     Анимации · Перетаскивание строк · Вкладка «Очередь»
+ *   Разное       Обратная связь · Персональное приветствие · Оформление: переключатели темы и языка ·
+ *                Панель модератора: статистика
+ *   Адаптивность Телефоны и сенсорные экраны — в конце файла, уточняют всё, что выше
+ */
+
+/* ==========================================================================
+   Переменные и темы
+   Цвета страницы берутся из обложки играющего трека: скрипт задаёт --a/--b (цвет и тёмный тон)
+   и производные --am, --ac, --on, --tx (см. paintAccent в script.js).
+   Тёмная тема: data-theme="dark" или системная тема при data-theme не задан.
+   Тему для селекторов показывает data-eff — фактическая тема с учётом системной.
+   ========================================================================== */
+
+@property --a { syntax: "<color>"; inherits: true; initial-value: #ff5e62; }
+@property --b { syntax: "<color>"; inherits: true; initial-value: #7a1f3d; }
+@property --am { syntax: "<color>"; inherits: true; initial-value: #ff5e62; }
+@property --ac { syntax: "<color>"; inherits: true; initial-value: #ff5e62; }
+@property --tx { syntax: "<color>"; inherits: true; initial-value: #7a1f3d; }
+@property --on { syntax: "<color>"; inherits: true; initial-value: #12141a; }
+
+/* Светлая тема — по умолчанию. --rec-body — «тело» виниловой пластинки
+   (канавки и блики), общее для всех пластинок на сайте. */
+:root {
+  --ink: #14161c;
+  --mute: #5d6372;
+  --bg0: #f3f3f6;
+  --sf0: #fff;
+  --on: #12141a;
+  --red: #e5484d;
+  --like: #d9534f;   /* сердечко лайкнутого трека: тёплый мягкий красный, не зависит от цвета обложки */
+  /* Цвета типов обратной связи — одни и те же в окне отправки, во вкладке «Обратная связь»
+     и в «Состоянии сайта» статистики: идея, проблема, запрос музыки, «код не пришёл» */
+  --fb-idea: #f2b84b;
+  --fb-bug: var(--like);
+  --fb-request: #7f773d;   /* оливково-болотный: заметно темнее и зеленее жёлтой «Идеи» */
+  --fb-code: var(--mail);
+  /* «Почтовый» малиновый: всё, что связано с письмами и кодами (окна с кодом, подсказка про VPN,
+     обращения «код не пришёл»). Насыщенный и с уклоном в розовый — не сливается с красным «Проблемы»
+     и лайков (тот — тёплый, ближе к коралловому). --mail — заливка (на ней белый текст), --mail-ink —
+     текст и значки на оттенке: в светлой теме темнее заливки, в тёмной — светлее. */
+  --mail: #e0267d;
+  --mail-ink: #b0145a;
+  --bg: color-mix(in srgb, var(--am) 14%, var(--bg0));
+  --sf: color-mix(in srgb, var(--am) 6%, var(--sf0));
+  --line: color-mix(in srgb, var(--am) 20%, #d5d6de);
+  --ac: var(--am);
+  --tx: color-mix(in srgb, var(--b) 55%, #12141a);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --rec-body:
+    radial-gradient(circle closest-side, transparent 0 97%, rgba(255, 255, 255, .18) 97.7%, rgba(0, 0, 0, .92) 100%),
+    radial-gradient(circle closest-side, transparent 0 94%, rgba(0, 0, 0, .5) 94.4% 96%, transparent 96.6%),
+    radial-gradient(circle closest-side, transparent 0 56%, rgba(0, 0, 0, .55) 56.4% 57.5%, transparent 57.9% 70.5%, rgba(0, 0, 0, .55) 70.9% 71.9%, transparent 72.3% 84%, rgba(0, 0, 0, .55) 84.4% 85.4%, transparent 85.8%),
+    repeating-conic-gradient(from 7deg, rgba(255, 255, 255, .03) 0 .35deg, transparent .35deg 11deg),
+    repeating-conic-gradient(from 43deg, rgba(255, 255, 255, .022) 0 .6deg, transparent .6deg 19deg),
+    repeating-radial-gradient(circle closest-side, rgba(255, 255, 255, .055) 0 .5%, rgba(0, 0, 0, .22) .5% 1.1%),
+    radial-gradient(circle closest-side, #1f1e2b, #0a0a10 58%, #18171f 100%);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+  transition: --a .9s ease, --b .9s ease, --ac .9s ease, --tx .9s ease, --on .9s ease;
+}
+
+/* Тёмная тема: фон чисто чёрный, поверхности — почти чёрные. */
+:root[data-eff="dark"] {
+  --like: #e8635f;   /* на тёмном фоне — чуть светлее, чтобы не тонул */
+  --mail-ink: #ff86bd;   /* текст «почтового» цвета на тёмном фоне — светлее заливки */
+  --ink: #f2f3f7;
+  --mute: #a3a8b8;
+  --bg0: #0b0d12;
+  --sf0: #161924;
+  --tx: var(--a);
+  --bg: #000;
+  --sf: #131316;
+  --panel: #000;
+  --hv: #131316;
+  --line: #27272c;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Базовые элементы
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Место под полосу прокрутки зарезервировано всегда. Иначе на Windows (там полоса занимает место)
+   при переходе между длинной и короткой страницей или вкладкой полоса появлялась и пропадала —
+   и вся страница вместе с рядами вкладок сдвигалась вбок. То же при открытии окна поверх страницы. */
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  overflow-x: clip;
+  font: 400 15px/1.45 Onest, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* Цветное свечение фона в цвет играющего альбома; медленно «дышит» (drift). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 40% at 18% 15%, color-mix(in srgb, var(--am) 34%, transparent), transparent),
+    radial-gradient(38% 38% at 88% 75%, color-mix(in srgb, var(--b) 38%, transparent), transparent);
+  animation: drift 20s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+:root[data-eff="light"] body::before {
+  opacity: .8;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+ul {
+  list-style: none;
+}
+
+:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+h1 {
+  font: 700 clamp(28px, 5vw, 46px)/1.08 Unbounded, sans-serif;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+h2 {
+  margin: 44px 0 14px;
+  font: 500 16px Unbounded, sans-serif;
+}
+/* Раздел, который стоит отделить от списка над ним заметнее («Другие альбомы исполнителя» под треками альбома) */
+h2.far {
+  margin-top: 72px;
+}
+
+em,
+i {
+  font-style: normal;
+}
+
+input[type=range]:focus,
+input[type=range]:focus-visible {
+  outline: none;
+}
+
+/* Свой скроллбар в цвет акцента. Для Firefox — scrollbar-color в @supports ниже. */
+::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--ac) 45%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  transition: background-color .25s;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--ac) 85%, transparent);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--ac);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body::before {
+    opacity: .45;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ac) 55%, transparent) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Каркас страницы: шапка, навигация, основная колонка
+   ========================================================================== */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(12px);
+}
+header.scrolled {
+  box-shadow: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font: 700 20px Unbounded, sans-serif;
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+/* Логотип — пластинка: бороздки, блик, «яблоко» в цвете играющего альбома, светлый ободок.
+   Светится акцентным цветом, чтобы не терялась на тёмном фоне; крутится, пока играет музыка. */
+.brand .mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--ac) 45%, transparent)) drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+  transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .4s;
+}
+.brand:hover .mark {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 11px color-mix(in srgb, var(--ac) 70%, transparent)) drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+}
+.playing .brand .mark {
+  animation: spin 1.8s linear infinite;
+}
+.brand,
+.brand:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.acc {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 190px;
+  margin-left: auto;
+}
+
+.av {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff7a59, #8a4dff);
+  border-radius: 50%;
+  transition: transform .2s;
+}
+.av:hover {
+  transform: scale(1.08);
+}
+.av.im {
+  padding: 0;
+  background: #1c1c22;
+}
+.av img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Ширина страницы: поля по бокам вдвое уже, чем у колонки в 1100 px, — (окно + 1100) / 2 */
+.shell {
+  display: block;
+  grid-template-columns: 88px minmax(0, 1fr) 300px;
+  gap: 24px;
+  max-width: calc(50vw + 550px);
+  margin: 0 auto;
+  padding: 8px 24px 150px;
+}
+
+aside {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 2px;
+  max-height: calc(100vh - 100px);
+  padding: 12px 6px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--sf) 75%, transparent);
+  border-radius: 30px;
+  box-shadow: 0 0 0 1px var(--line);
+  backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+
+aside .n {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 2px;
+  font-weight: 500;
+  font-size: 11px;
+  text-align: center;
+  color: var(--mute);
+  border-radius: 18px;
+  transition: .2s;
+}
+aside .n:hover {
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+aside .n.on {
+  color: var(--on);
+  background: var(--ac);
+}
+
+.v {
+  animation: vin .4s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Диск-логотип в навигации; крутится, пока играет музыка. */
+.disc {
+  position: relative;
+  aspect-ratio: 1;
+  background:
+    repeating-radial-gradient(circle, transparent 0 3px, rgba(255, 255, 255, .05) 3px 4px),
+    conic-gradient(from 30deg, #15141f, #2a2940, #15141f, #34324e, #15141f);
+  border-radius: 50%;
+  box-shadow: 0 24px 50px -20px rgba(23, 21, 43, .55);
+  transition: box-shadow .4s;
+  animation: spin 8s linear infinite paused;
+}
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  background: linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 50%;
+}
+.disc::before {
+  content: "";
+  position: absolute;
+  inset: 48.5%;
+  z-index: 1;
+  background: var(--bg);
+  border-radius: 50%;
+}
+.playing .disc {
+  box-shadow: 0 24px 70px -14px var(--am);
+  animation-play-state: running;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  padding: 6px 0 12px;
+}
+.logo .disc {
+  width: 46px;
+  box-shadow: none;
+}
+
+/* Навигация — плавающая «пилюля». Активный пункт подсвечивает подложка .ind,
+   её положение задаёт moveIndicator() в script.js. */
+#sd {
+  position: sticky;
+  top: 70px;
+  z-index: 15;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  max-height: none;
+  margin: 6px auto 26px;
+  padding: 5px;
+  overflow-y: visible;
+  overflow-x: auto;
+  background: color-mix(in srgb, var(--sf) 88%, transparent);
+  border-radius: 999px;
+  box-shadow: 0 12px 30px -16px var(--am), 0 0 0 1px var(--line);
+  backdrop-filter: blur(12px);
+  scrollbar-width: none;
+}
+#sd .logo {
+  display: none;
+}
+#sd .n {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  padding: 9px 22px;
+  font: 500 13px Onest, sans-serif;
+  color: var(--mute);
+  background: none;
+  border-radius: 999px;
+  transition: color .25s;
+}
+#sd .ind {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: 0;
+  background: var(--ac);
+  border-radius: 999px;
+  box-shadow: 0 3px 10px -5px var(--ac);
+  transition: left .5s cubic-bezier(.3, 1.3, .4, 1), width .5s cubic-bezier(.3, 1.3, .4, 1), opacity .2s;
+}
+#sd .n svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+#sd .n:hover {
+  color: var(--ink);
+  transform: none;
+}
+#sd .n.on {
+  padding-top: 9px;
+  color: var(--on);
+  background: none;
+  box-shadow: none;
+}
+
+/* Основная колонка. На главной (класс flat) — без подложки, блоки лежат прямо на фоне. */
+#mn {
+  min-height: 320px;
+  padding: 32px;
+  background: var(--sf);
+  border-radius: 30px;
+  box-shadow: 0 30px 60px -40px var(--am);
+}
+#mn.flat {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+#mn:not(.flat) {
+  background: var(--panel, var(--sf));
+}
+
+/* Шапка прилипает к верху. При прокрутке script.js выставляет --sc (0…1):
+   от него зависит свечение под навигацией. */
+#top {
+  gap: 18px;
+  margin-bottom: -32px;
+  padding: 12px 24px 44px;
+  background: linear-gradient(to bottom, var(--bg) 0, color-mix(in srgb, var(--bg) 90%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+#top #sd {
+  position: relative;
+  top: auto;
+  max-width: calc(100% - 420px);
+  margin: 0 auto;
+  box-shadow: 0 8px 20px -18px color-mix(in srgb, var(--am) 50%, transparent), 0 0 0 1px var(--line);
+}
+#top::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: 4px;
+  z-index: -1;
+  width: min(1000px, 84%);
+  height: 46px;
+  background: radial-gradient(ellipse 50% 72% at 50% 22%, color-mix(in srgb, var(--am) 30%, transparent), transparent 100%);
+  opacity: max(.12, calc(var(--sc, 0)*.45));
+  filter: blur(4px);
+  translate: -50% 0;
+  transition: opacity .5s ease;
+  pointer-events: none;
+}
+#top::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: -30px;
+  z-index: -1;
+  display: none;
+  background: linear-gradient(to bottom, var(--bg) 0, color-mix(in srgb, var(--bg) 88%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  pointer-events: none;
+}
+#top > * {
+  pointer-events: auto;
+}
+
+#hd {
+  margin-left: 0;
+}
+#hd .acc {
+  min-width: 0;
+  margin-left: 0;
+}
+
+@media (pointer: coarse) {
+  #sd .n {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .shell {
+    max-width: calc(50vw + 620px);
+  }
+}
+
+@media (min-width: 1101px) {
+  #top #sd {
+    width: min(540px, calc(100% - 420px));
+    max-width: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .shell {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  #top {
+    flex-wrap: wrap;
+  }
+  #top #sd {
+    flex-basis: 100%;
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  #hd {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 820px) {
+  header {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .brand {
+    font-size: 19px;
+  }
+
+  .acc {
+    min-width: 0;
+  }
+
+  .shell {
+    grid-template-columns: 1fr;
+    padding: 8px 12px 140px;
+  }
+
+  aside {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  #mn {
+    padding: 20px 16px;
+  }
+
+  #top {
+    gap: 8px 10px;
+    margin-bottom: -30px;
+    padding: 8px 12px 40px;
+  }
+  #top #sd {
+    margin-top: 2px;
+  }
+
+  #hd {
+    margin-left: auto;
+  }
+  #hd .acc {
+    gap: 6px;
+  }
+  #hd .btn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 700px) {
+  #sd .n span {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Общие элементы: кнопки, теги, подписи, вкладки
+   ========================================================================== */
+
+.btn {
+  padding: 10px 18px;
+  font-weight: 500;
+  border-radius: 999px;
+  transition: transform .15s, background .2s;
+}
+.btn:active {
+  transform: scale(.95);
+}
+.btn.p {
+  font-weight: 700;
+  color: var(--on);
+  background: var(--ac);
+}
+.btn.g {
+  background: var(--sf);
+}
+.btn.d {
+  color: #fff;
+  background: var(--red);
+}
+.btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.hint {
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.lead {
+  max-width: 46ch;
+  margin-top: 12px;
+  color: var(--mute);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 14px 26px;
+  font-weight: 700;
+  color: var(--on);
+  background: var(--ac);
+  border-radius: 999px;
+  transition: transform .2s, box-shadow .2s;
+}
+.cta:hover {
+  box-shadow: 0 14px 28px -10px var(--ac);
+  transform: translateY(-3px);
+}
+
+/* Кнопка «Слушать» в цвете обложки; --po — цвет значка, подобранный по контрасту. */
+.cta.own {
+  color: var(--po, #fff);
+  background: var(--a);
+  box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--a) 80%, transparent);
+}
+.cta.own:hover {
+  filter: brightness(1.08);
+}
+
+/* «Слушать» → «Пауза» / «Продолжить» (listenButton в script.js). Три подписи стоят в одной клетке
+   сетки, видна подпись текущего состояния: ширина кнопки не меняется. */
+.lsl {
+  display: inline-grid;
+}
+.lsl > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.lsn[data-st=""] .lsl > :nth-child(1),
+.lsn[data-st="on"] .lsl > :nth-child(2),
+.lsn[data-st="paused"] .lsl > :nth-child(3) {
+  visibility: visible;
+}
+/* Этот список играет (или стоит на паузе): кнопка «вдавлена» — тень внутрь вместо тени снизу,
+   чуть темнее и меньше, вокруг — кольцо её же цвета */
+.cta.lsn:is([data-st="on"], [data-st="paused"]) {
+  --ring: var(--ac);
+  box-shadow: inset 0 3px 9px rgba(0, 0, 0, .32), 0 0 0 4px color-mix(in srgb, var(--ring) 32%, transparent);
+  filter: brightness(.93);
+  transform: scale(.97);
+}
+.cta.own.lsn:is([data-st="on"], [data-st="paused"]) {
+  --ring: var(--a);
+}
+.cta.lsn:is([data-st="on"], [data-st="paused"]):hover {
+  filter: none;
+  transform: scale(.97);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--mute);
+  background: var(--sf);
+  border-radius: 999px;
+}
+.tag.bad {
+  color: #fff;
+  background: var(--red);
+}
+.tag a {
+  text-decoration: none;
+  color: inherit;
+}
+.tag a:hover {
+  color: var(--ink);
+}
+.tag.ask {
+  color: var(--ink);
+  background: color-mix(in srgb, #f5a524 28%, transparent);
+}
+
+.empty {
+  padding: 28px 8px;
+  color: var(--mute);
+}
+
+.errp {
+  max-width: 520px;
+  padding: 36px 8px;
+}
+.errp h1 {
+  margin-bottom: 12px;
+}
+.errp .cta {
+  margin-top: 20px;
+}
+
+.skel {
+  padding: 40px 8px;
+  color: var(--mute);
+}
+
+/* «Показать ещё» / «Свернуть»: при смене подписи — короткая анимация (класс swap). */
+.more {
+  display: block;
+  width: max-content;
+  margin: 10px 0 0 auto;
+  padding: 6px 2px;
+  font: 500 15px Onest, sans-serif;
+  color: var(--mute);
+  transition: color .2s;
+  cursor: pointer;
+}
+.more:hover {
+  color: var(--ink);
+}
+.more[hidden] {
+  display: none;
+}
+.more.swap {
+  animation: mtx .4s cubic-bezier(.22, 1, .36, 1);
+}
+
+.lnk {
+  cursor: pointer;
+}
+
+.pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  display: grid;
+  gap: 8px;
+  max-width: 70ch;
+  margin: 18px 0 6px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--red) 12%, var(--sf));
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+}
+.notice p {
+  margin: 0;
+}
+.notice small {
+  color: var(--mute);
+}
+
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border-radius: 999px;
+}
+.seg button {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--mute);
+  border-radius: 999px;
+  transition: background .25s, color .25s;
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button.on {
+  color: var(--on);
+  background: var(--ac);
+  text-shadow: 0 0 .45px currentColor;
+}
+
+/* ==========================================================================
+   Шапка страницы исполнителя, альбома и плейлиста
+   ========================================================================== */
+
+/* Обложка или аватар слева, название и кнопки справа; на узком экране блоки переносятся. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 28px;
+  margin-bottom: 28px;
+}
+.head .cv {
+  flex: none;
+  width: 200px;
+  margin: 0;
+  box-shadow: 0 22px 40px -18px var(--am);
+}
+.head .cv.r {
+  border-radius: 50%;
+}
+/* Страницы альбома и исполнителя: обложка и аватар крупнее — это главная картинка страницы */
+.head.big {
+  gap: 36px;
+}
+.head.big .cv {
+  width: clamp(220px, 24vw, 290px);
+  box-shadow: 0 30px 56px -22px var(--am);
+}
+.head .cv::before {
+  display: none;
+}
+.head .lead {
+  max-width: 60ch;
+}
+.head > div:last-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.head .cv.zm:hover {
+  transform: scale(1.03);
+}
+.head .plk {
+  flex: none;
+}
+/* Крупная буква имени на обложке без картинки (страница пользователя без аватара): без узора-заглушки */
+.head .cv.lt[data-p] {
+  background: linear-gradient(135deg, var(--a), var(--b));
+}
+.head .cvl {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding-top: .06em;   /* у заглавной нет выносных элементов снизу — визуально по центру */
+  font: 700 clamp(56px, 8vw, 88px)/1 Unbounded, sans-serif;
+  color: var(--po, #fff);
+  pointer-events: none;
+}
+
+/* Длинные названия набираются мельче (titleSize в script.js): lt1 — от 30 символов, lt2 — от 70. */
+h1.lt1 {
+  font-size: clamp(24px, 3.6vw, 36px);
+  line-height: 1.12;
+}
+
+h1.lt2 {
+  font-size: clamp(20px, 2.8vw, 28px);
+  line-height: 1.16;
+}
+
+@media (max-width: 560px) {
+  .head {
+    gap: 18px;
+  }
+  .head .cv {
+    width: min(200px, 64vw);
+  }
+  .head.big .cv {
+    width: min(250px, 70vw);
+  }
+}
+
+/* ==========================================================================
+   Сетки и карточки
+   Свёрнутая сетка показывает один ряд: остальные карточки получают класс fh (скрыта до раскрытия)
+   или fx (сверх лимита рядов), см. foldInit в script.js.
+   ========================================================================== */
+
+/* Число колонок задаёт --cols: по умолчанию 5, у сеток .g5 — 4 (крупнее карточки). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 16px;
+}
+/* У карточек внутренний отступ 10px под подсветку при наведении — сетка выступает на него за края,
+   чтобы обложки стояли вровень с заголовками, списками треков и кнопкой «Показать ещё». */
+.grid:not(.gmos) {
+  margin-inline: -10px;
+}
+
+/* Главная: заголовки разделов крупнее и с ровным ритмом отступов */
+#mn.flat h2 {
+  margin: 52px 0 16px;
+  font-size: 19px;
+}
+#mn.flat .bento + h2 {
+  margin-top: 44px;
+}
+@media (max-width: 640px) {
+  #mn.flat h2 {
+    margin: 38px 0 12px;
+    font-size: 17px;
+  }
+}
+
+/* Каскадное появление: задержка по порядковому номеру --k (stagger в script.js). */
+.grid > *,
+.bento > *,
+.mixes > *,
+#mn ul > li {
+  animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--k, 0)*45ms);
+}
+.grid.fold + .more {
+  margin-top: 6px;
+}
+.grid.fold > .fh {
+  display: none;
+}
+
+/* Пока сетка раскрывается или сворачивается, низ обрезается,
+   а по бокам и сверху остаётся место для теней и выезжающей пластинки. */
+.grid.fold.anim {
+  clip-path: inset(-40px -90px 0 -40px);
+}
+.grid.fold > .ent {
+  animation: xin .62s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: calc(var(--e, 0)*45ms);
+}
+.grid.fold > .lv {
+  animation: xout .4s cubic-bezier(.4, 0, 1, 1) forwards;
+  animation-delay: calc((17 - var(--e, 0))*14ms);
+}
+.grid.g5 {
+  --cols: 4;
+}
+.grid.fold > .fx {
+  display: none;
+}
+
+.card {
+  min-width: 0;
+  padding: 10px;
+  text-align: left;
+  border-radius: 16px;
+  isolation: isolate;
+  transition: transform .25s, background .25s;
+  cursor: pointer;
+}
+
+/* Карточка под курсором приподнимается — без наклона за курсором */
+.card:hover {
+  z-index: 2;
+  background: var(--sf);
+  transform: translateY(-6px);
+}
+.card b,
+.card small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card small {
+  color: var(--mute);
+}
+.card:hover .pb,
+.pb:focus-visible,
+.pb.lsn:is([data-st="on"], [data-st="paused"]) {
+  opacity: 1;
+  transform: none;
+}
+.card:hover .cv::after {
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, .5), transparent 55%);
+  transform: none;
+}
+#mn.flat .card:hover,
+#mn.flat .tr:hover,
+#mn.flat .tr.on {
+  background: var(--sf);
+}
+.card .cv {
+  transition: box-shadow .35s;
+}
+.card:hover .cv {
+  box-shadow: 0 24px 40px -16px var(--am);
+}
+.card b {
+  transition: transform .3s;
+}
+.card:hover b {
+  transform: translateX(4px);
+}
+.card small:has(.s1) {
+  display: flex;
+}
+.card .s1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .s2 {
+  flex: none;
+  white-space: pre;
+}
+.card.blk {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--red) 70%, transparent);
+}
+.card.blk .cv {
+  filter: grayscale(.7) brightness(.85);
+}
+.card.blk .cv::before {
+  display: none;
+}
+.card.blk small {
+  color: var(--red);
+}
+.card.ar {
+  text-align: center;
+}
+.card.ar b {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: normal;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.card.ar:hover b {
+  transform: none;
+}
+:root[data-eff="light"] .card.blk {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--red) 55%, transparent);
+}
+
+/* Обложка: картинка (--img) поверх градиента цвета альбома; без картинки — узор из data-p. */
+.cv {
+  position: relative;
+  aspect-ratio: 1;
+  margin-bottom: 10px;
+  overflow: visible;
+  background: linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 12px;
+}
+.cv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  aspect-ratio: auto;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .28), transparent 55%);
+  border-radius: inherit;
+  transition: transform .5s;
+}
+
+/* Пластинка, спрятанная за обложкой: при наведении на карточку выезжает вправо. */
+.cv::before {
+  content: "";
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 6%;
+  z-index: -1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+.cv[data-p] {
+  background: var(--pat), linear-gradient(135deg, var(--a), var(--b));
+}
+.cv.im[data-p],
+.cv.im {
+  background: var(--img) center/cover no-repeat, linear-gradient(135deg, var(--a), var(--b));
+}
+.cv.im::after {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .16), transparent 42%);
+}
+.cv.zm {
+  transition: transform .4s var(--ease), box-shadow .4s;
+  cursor: zoom-in;
+}
+.cv::before,
+.alb-rec {
+  background:
+    conic-gradient(from 25deg, transparent 0 6%, rgba(255, 255, 255, .2) 11%, transparent 18%, transparent 50%, rgba(255, 255, 255, .13) 60%, transparent 68%),
+    radial-gradient(circle closest-side, #030304 0 2.4%, #d3d6df 3.2% 4.8%, transparent 5.6%),
+    radial-gradient(circle closest-side, var(--a) 0 31%, color-mix(in srgb, var(--a) 55%, #000) 32% 33.4%, transparent 34%),
+    var(--rec-body);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 8px 18px -8px rgba(0, 0, 0, .6);
+}
+.cv .pb {
+  color: var(--po, #fff);
+  background: var(--a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #fff 35%, transparent), 0 8px 18px rgba(0, 0, 0, .35);
+}
+.cv .pb:hover {
+  filter: brightness(1.08);
+}
+
+.round .cv {
+  border-radius: 50%;
+}
+.round .cv::before {
+  top: -7px;
+  bottom: -7px;
+  left: -7px;
+  right: -7px;
+  aspect-ratio: auto;
+  background: conic-gradient(var(--a), var(--b), var(--a));
+  box-shadow: none;
+  opacity: 0;
+  transform: scale(.88);
+  transition: opacity .35s, transform .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+.round:hover .cv::before {
+  opacity: 1;
+  transform: scale(1);
+  animation: spin 4s linear infinite;
+}
+
+.card:hover .cv::before {
+  transform: translateX(42%) rotate(200deg);
+  translate: none;
+  animation: none;
+}
+
+.round .cv::before,
+.round:hover .cv::before {
+  display: none;
+}
+.round:hover .cv::after {
+  animation: none;
+}
+
+.pb {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--on);
+  background: var(--ac);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateY(12px) scale(.8);
+  transition: .25s;
+}
+
+.plusc {
+  display: grid;
+  place-items: center;
+  background: var(--sf);
+  border: 2px dashed var(--line);
+}
+.plusc::before,
+.plusc::after {
+  display: none;
+}
+.plusc svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Узоры для обложек без картинки (номер узора — coverPattern в script.js). */
+[data-p="0"] {
+  --pat:
+    radial-gradient(circle at 70% 72%, rgba(255, 255, 255, .22) 0 24%, transparent 24.5%),
+    radial-gradient(circle at 70% 72%, transparent 0 33%, rgba(255, 255, 255, .16) 33.5% 35%, transparent 35.5%);
+}
+[data-p="1"] {
+  --pat: repeating-linear-gradient(135deg, rgba(255, 255, 255, .15) 0 6%, transparent 6% 14%);
+}
+[data-p="2"] {
+  --pat: radial-gradient(circle at 0 100%, transparent 0 30%, rgba(255, 255, 255, .22) 30.5% 33%, transparent 33.5% 46%, rgba(255, 255, 255, .15) 46.5% 49%, transparent 49.5% 62%, rgba(255, 255, 255, .1) 62.5% 65%, transparent 65.5%);
+}
+[data-p="3"] {
+  --pat: repeating-radial-gradient(circle at 100% 0, transparent 0 7%, rgba(255, 255, 255, .15) 7% 9%);
+}
+[data-p="4"] {
+  --pat:
+    linear-gradient(135deg, transparent 0 52%, rgba(255, 255, 255, .13) 52% 100%),
+    radial-gradient(circle at 27% 30%, rgba(255, 255, 255, .28) 0 11%, transparent 11.5%);
+}
+[data-p="5"] {
+  --pat: radial-gradient(circle at 50% 50%, transparent 0 17%, rgba(255, 255, 255, .22) 17.5% 20%, transparent 20.5% 31%, rgba(255, 255, 255, .15) 31.5% 34%, transparent 34.5% 45%, rgba(255, 255, 255, .1) 45.5% 48%, transparent 48.5%);
+}
+
+@media (hover: none) {
+  .pb {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .grid,
+  .grid.g5 {
+    --cols: 4;
+  }
+}
+
+@media (max-width: 760px) {
+  .grid,
+  .grid.g5 {
+    --cols: 3;
+  }
+}
+
+@media (max-width: 500px) {
+  .grid,
+  .grid.g5 {
+    --cols: 2;
+  }
+}
+
+/* ==========================================================================
+   Списки треков
+   ========================================================================== */
+
+/* Строка трека: номер или эквалайзер, обложка, название, длительность, «Нравится», «⋯». */
+/* Строка трека в списках: обложка 46 px, название крупнее подписи (размеры подняты в v7 — списки читались мелко) */
+.tr {
+  display: grid;
+  grid-template-columns: 28px 46px 1fr auto 38px 38px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 14px;
+  /* наведение — мягко: подложка проявляется, строка неспешно сдвигается и так же плавно возвращается */
+  transition: background-color .4s ease, transform .55s var(--ease);
+  cursor: pointer;
+}
+.tr:hover {
+  background: var(--sf);
+  transform: translateX(4px);
+  transition: background-color .25s ease, transform .45s var(--ease);
+}
+.tr.on {
+  background: var(--sf);
+}
+.tr.on b {
+  color: var(--tx);
+}
+.tr.on .eq {
+  display: flex;
+}
+.tr.on .num em {
+  display: none;
+}
+.playing .tr.on .eq s {
+  animation: eq .8s ease-in-out infinite alternate;
+}
+#mn .tr:hover,
+#mn .tr.on,
+#mn .card:hover {
+  background: var(--hv, var(--bg));
+}
+.tr.na {
+  opacity: .5;
+}
+.tr.na:hover {
+  transform: none;
+}
+
+/* У трека нет аудиофайла. */
+.tr.na .nm small::after {
+  content: " · нет аудио";
+}
+:root[lang="uk"] .tr.na .nm small::after {
+  content: " · немає аудіо";
+}
+.tr.flash {
+  animation: trflash 1.6s ease-out;
+}
+.tr.nc {
+  grid-template-columns: 28px 1fr auto 38px 38px;
+}
+.tr .dot {
+  width: 46px;
+  height: 46px;
+}
+.tr .dot.im {
+  border-radius: 11px;
+}
+.tr .nm b {
+  font-size: 15.5px;
+}
+.tr .nm small,
+.tr .tm {
+  font-size: 13.5px;
+}
+.tr .num,
+.tr .num em {
+  font-size: 14px;
+}
+
+.num {
+  position: relative;
+  height: 18px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--mute);
+}
+.num em {
+  font: 400 13px Onest, sans-serif;
+}
+
+/* Эквалайзер вместо номера у играющего трека. */
+.eq {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.eq s {
+  width: 3px;
+  height: 4px;
+  background: var(--ac);
+  border-radius: 2px;
+}
+.eq s:nth-child(2) {
+  animation-delay: -.3s !important;
+}
+.eq s:nth-child(3) {
+  animation-delay: -.6s !important;
+}
+
+.dot {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 50%;
+}
+.dot.im {
+  background: var(--img) center/cover no-repeat, linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 10px;
+  box-shadow: 0 5px 12px -6px var(--a);
+}
+
+.nm b {
+  display: block;
+  font-weight: 500;
+}
+.nm small,
+.tm {
+  font-size: 13px;
+  color: var(--mute);
+}
+.nm b,
+.nm small,
+.now b,
+.now small {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Скрытая часть длинного списка. Высоту при раскрытии анимирует toggleMore() в script.js,
+   здесь — только конечные состояния. */
+.xwrap {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: height .65s cubic-bezier(.22, 1, .36, 1), visibility 0s .65s;
+}
+.xwrap.open {
+  height: auto;
+  visibility: visible;
+  transition: height .65s cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+#mn .xwrap li {
+  animation: none;
+}
+/* Те же волны, что у карточек сетки (.grid.fold > .ent / .lv): появление сверху вниз,
+   при сворачивании нижние строки уходят первыми, пока край блока наезжает на них. */
+#mn .xwrap.opening li {
+  animation: xin .62s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: calc(var(--e, 0)*45ms);
+}
+#mn .xwrap.closing li {
+  animation: xout .4s cubic-bezier(.4, 0, 1, 1) forwards;
+  animation-delay: calc((17 - var(--e, 0))*14ms);
+}
+.xwrap > .mlist {
+  margin-top: 8px;
+}
+
+@media (max-width: 820px) {
+  .tr .tm {
+    display: none;
+  }
+  .tr,
+  .tr.rm {
+    grid-template-columns: 24px 44px 1fr 38px 38px;
+    gap: 12px;
+  }
+  .tr.nc {
+    grid-template-columns: 24px 1fr 38px 38px;
+  }
+  .tr .dot {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ==========================================================================
+   Круглые кнопки-иконки: «Нравится» и «⋯»
+   ========================================================================== */
+
+.ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  aspect-ratio: 1;
+  color: var(--line);
+  border-radius: 50%;
+  transition: .2s;
+}
+.ic.lk.on {
+  color: var(--tx);
+}
+.ic.thm {
+  color: var(--mute);
+}
+.ic.thm:hover {
+  color: var(--ink);
+}
+.ic.lk:hover svg {
+  transform: scale(1.14);
+}
+.ic.lk svg {
+  transition: transform .2s cubic-bezier(.2, 1.4, .4, 1), fill .2s;
+}
+.ic.lk:active svg {
+  transform: scale(.9);
+}
+.ic.mn svg {
+  transition: transform .2s cubic-bezier(.2, 1.4, .4, 1);
+}
+.ic.mn:hover svg {
+  transform: scale(1.2);
+}
+.ic.mn:active svg {
+  transform: scale(.9);
+}
+
+.lk.on {
+  color: var(--tx);
+}
+
+.ic.lk {
+  color: color-mix(in srgb, var(--mute) 75%, transparent);
+}
+
+.lk.pulse svg {
+  animation: beat .45s;
+}
+
+/* Сердечко: контур, пока не в избранном, и заливка — когда в избранном. */
+.lk svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  transition: fill .2s ease;
+}
+.lk.on svg {
+  fill: currentColor;
+}
+
+.mn {
+  color: var(--mute);
+}
+
+.plk svg {
+  width: 22px;
+  height: 22px;
+}
+.plk:hover {
+  color: var(--ink);
+}
+.plk.on {
+  color: var(--tx);
+}
+
+.ic:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.plk.own {
+  transition: background .25s, color .25s, transform .15s;
+}
+
+.ic.lk:hover {
+  color: var(--ink);
+  background: transparent;
+}
+.ic.lk.on:hover {
+  color: var(--tx);
+}
+
+@media (pointer: coarse) {
+  .ic {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.plk {
+  width: 48px;
+  height: 48px;
+  color: var(--mute);
+}
+
+/* ==========================================================================
+   Главная: «Трек дня», «Исполнитель недели», «Для этого часа»
+   ========================================================================== */
+
+.bento {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.bento.n2 {
+  grid-template-columns: 1.4fr 1fr;
+}
+
+/* Плитки главной: цвет — пара альбома или исполнителя (--a/--b), картинка — в --img,
+   затемнение снизу держит текст читаемым на любой обложке. */
+.bn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 160px;
+  padding: 22px;
+  overflow: hidden;
+  text-align: left;
+  text-shadow: none;
+  color: #fff;
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, .78) 0, rgba(0, 0, 0, .58) 48%, transparent 90%),
+    linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 26px;
+  transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.bn:hover {
+  transform: translateY(-6px) scale(1.01);
+}
+.bn small {
+  opacity: .85;
+}
+.bn b {
+  font: 700 22px/1.1 Unbounded, sans-serif;
+  letter-spacing: -.02em;
+}
+
+/* Блик под курсором; координаты --mx/--my задаёт обработчик pointermove. */
+.bn::before,
+.gt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .4), transparent);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.bn:hover::before,
+.gt:hover::before {
+  opacity: 1;
+}
+.bn.im {
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, .82) 0, rgba(0, 0, 0, .45) 48%, rgba(0, 0, 0, .08) 100%),
+    var(--img) center/cover no-repeat,
+    linear-gradient(135deg, var(--a), var(--b));
+}
+:root[data-eff="light"] .bn {
+  text-shadow: var(--cs, 0 1px 10px rgba(0, 0, 0, .2));
+  color: var(--ci, #fff);
+  background:
+    linear-gradient(to top, var(--co, rgba(10, 10, 24, .55)) 0, color-mix(in srgb, var(--co, rgba(10, 10, 24, .55)) 55%, transparent) 42%, transparent 86%),
+    linear-gradient(135deg, var(--a), var(--b));
+}
+:root[data-eff="light"] .bn.im {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .25);
+  color: #fff;
+  background:
+    linear-gradient(to top, var(--cm, rgba(10, 10, 24, .7)) 0, color-mix(in srgb, var(--cm, rgba(10, 10, 24, .7)) 60%, transparent) 40%, color-mix(in srgb, var(--cm, rgba(10, 10, 24, .7)) 10%, transparent) 80%, transparent 100%),
+    var(--img) center/cover no-repeat,
+    linear-gradient(135deg, var(--a), var(--b));
+}
+
+@media (max-width: 820px) {
+  .bento,
+  .bento.n2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Витрина поиска (пока запрос пуст): подборки, жанры и популярное --- */
+
+/* Подборки — плитки как на главной, четыре в ряд; на узком экране — по две */
+.mixes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.mixes .bn {
+  min-height: 150px;
+  padding: 20px;
+}
+.mixes .bn b {
+  font-size: 20px;
+}
+
+/* Популярные альбомы, исполнители и плейлисты — ровно четыре: в ряд, на узком экране — два ряда по два */
+.grid.g4 {
+  --cols: 4;
+}
+
+.shome > h2:first-child {
+  margin-top: 26px;
+}
+
+@media (max-width: 760px) {
+  .mixes,
+  .grid.g4 {
+    --cols: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mixes .bn {
+    min-height: 128px;
+    padding: 16px;
+  }
+  .mixes .bn b {
+    font-size: 17px;
+  }
+}
+
+/* ==========================================================================
+   Жанры: плитки и мозаика
+   Положение плитки в CSS-сетке, наклон, скругления и украшения задаются переменными
+   из mosaic()/genreTile() в script.js: --gc/--gr (компьютер), --mc/--mr (телефон),
+   --tl, --dx, --dy, --rd, --fs, а украшение плитки — --ox/--oy/--ds/--dr.
+   ========================================================================== */
+
+.gt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 104px;
+  padding: 18px;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 22px;
+  transition: transform .3s cubic-bezier(.2, 1.4, .4, 1);
+}
+.gt::after {
+  content: "";
+  position: absolute;
+  right: -24px;
+  bottom: -30px;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 14px solid rgba(255, 255, 255, .2);
+  transition: transform .5s;
+}
+.gt:hover {
+  transform: translateY(-5px);
+}
+.gt:hover::after {
+  transform: scale(1.5) rotate(40deg);
+}
+.gt b {
+  display: block;
+  font: 500 15px Unbounded, sans-serif;
+}
+.gt small {
+  opacity: .85;
+}
+.gt,
+:root[data-eff="light"] .gt {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .25);
+  color: #fff;
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, .22) 0, rgba(0, 0, 0, .06) 40%, transparent 75%),
+    linear-gradient(150deg, rgba(255, 255, 255, .32) 0, rgba(255, 255, 255, .08) 28%, transparent 46%),
+    linear-gradient(135deg, color-mix(in srgb, var(--a) 72%, transparent), color-mix(in srgb, var(--b) 72%, transparent));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .5),
+    inset 0 -14px 26px -18px rgba(255, 255, 255, .25),
+    0 12px 28px -16px color-mix(in srgb, var(--a) 70%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+}
+
+/* Мозаика жанров: 24 колонки на компьютере и 12 на телефоне;
+   плитка занимает ячейки --gc/--gr (--mc/--mr на телефоне). */
+.grid.gmos {
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  grid-auto-rows: 22px;
+  gap: 8px;   /* узкий зазор: наклонённые и сдвинутые плитки местами касаются друг друга */
+  padding: 6px 4px;
+}
+.grid.gmos > .gt {
+  position: relative;
+  grid-column: var(--gc, auto);
+  grid-row: var(--gr, auto);
+  height: 100%;
+  min-height: 0;
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, .22) 0, rgba(0, 0, 0, .06) 40%, transparent 75%),
+    linear-gradient(150deg, rgba(255, 255, 255, .32) 0, rgba(255, 255, 255, .08) 28%, transparent 46%),
+    linear-gradient(var(--ga, 135deg), color-mix(in srgb, var(--a) 72%, transparent), color-mix(in srgb, var(--b) 72%, transparent));
+  border-radius: var(--rd, 22px);
+  translate: var(--dx, 0) var(--dy, 0);
+  rotate: var(--tl, 0deg);
+  transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), rotate .4s cubic-bezier(.2, 1.4, .4, 1), translate .4s;
+}
+.grid.gmos > .gt:hover {
+  z-index: 3;
+  translate: 0 0;
+}
+.grid.gmos > .gt b {
+  font-size: var(--fs, 17px);
+  line-height: 1.08;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+/* Угол, в котором стоит название плитки: gk-bl, gk-tl, gk-tr, gk-br или gk-c. */
+.grid.gmos > .gk-tl {
+  justify-content: flex-start;
+}
+.grid.gmos > .gk-tr {
+  align-items: flex-end;
+  justify-content: flex-start;
+  text-align: right;
+}
+.grid.gmos > .gk-br {
+  align-items: flex-end;
+  text-align: right;
+}
+.grid.gmos > .gk-c {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.grid.gmos > .gk-br::after {
+  right: auto;
+  left: -24px;
+}
+.grid.gmos > .gk-tr::after,
+.grid.gmos > .gk-tl::after {
+  bottom: auto;
+  top: -30px;
+}
+.gt::after,
+:root[data-eff="light"] .gt::after {
+  border-color: rgba(255, 255, 255, .28);
+}
+.gt b,
+.gt small {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .38);
+}
+/* в поиске клетки той же высоты, что на главной: размеры плиток сравнимы, а сами плитки крупные */
+.grid.gmos.gsoft {
+  grid-auto-rows: 22px;
+  gap: 10px;
+}
+.grid.gmos > .gt b,
+.grid.gmos > .gt small {
+  position: relative;
+  z-index: 1;
+}
+
+/* Кольцо на плитках главной. Место (--ox/--oy), диаметр (--ds) и толщина (--dw) — из mosaic(). */
+.grid.gmos > .gt.ring::after {
+  left: var(--ox, 80%);
+  top: var(--oy, 80%);
+  right: auto;
+  bottom: auto;
+  width: var(--ds, 90px);
+  height: var(--ds, 90px);
+  background: none;
+  border: var(--dw, 14px) solid rgba(255, 255, 255, .24);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: transform .6s cubic-bezier(.2, 1.2, .4, 1);
+  pointer-events: none;
+}
+.grid.gmos > .gt.ring:hover::after {
+  transform: translate(-50%, -50%) scale(1.25);
+}
+
+/* Крупная плитка: название огромным «плакатом». */
+.grid.gmos > .gt.lg b {
+  max-width: 100%;
+  line-height: .9;
+  letter-spacing: -.025em;
+}
+.grid.gmos > .gt.lg small {
+  margin-top: 6px;
+}
+
+/* Высокая узкая плитка: название вертикально, снизу вверх. */
+.grid.gmos > .gt.vt {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.grid.gmos > .gt.vt b,
+.grid.gmos > .gt.vt small {
+  white-space: nowrap;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+.gt > b,
+.gt > small {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .grid.gmos {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 20px;
+    gap: 10px;
+  }
+  .grid.gmos > .gt {
+    grid-column: var(--mc, auto);
+    grid-row: var(--mr, auto);
+    padding: 14px;
+    rotate: calc(var(--tl, 0deg) * .6);
+  }
+}
+
+/* В поиске мозаика спокойнее: без наклона и сдвигов. */
+.grid.gsoft > .gt {
+  translate: 0 0;
+  rotate: calc(var(--tl, 0deg) * .35);
+}
+
+@media (max-width: 640px) {
+  .grid.gmos > .gt b {
+    font-size: var(--mfs, 16px);
+  }
+}
+
+.grid.gsoft > .gt b {
+  font-size: calc(var(--fs, 17px) * .85);
+}
+
+@media (max-width: 640px) {
+  .grid.gmos.gsoft {
+    grid-auto-rows: 20px;
+    gap: 10px;
+  }
+  .grid.gsoft > .gt b {
+    font-size: calc(var(--mfs, 16px) * .85);
+  }
+  .grid.gmos:not(.gsoft) > .gt {
+    translate: calc(var(--dx, 0px) * .35) calc(var(--dy, 0px) * .5);
+  }
+  .grid.gmos > .gt.vt {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+  .grid.gmos > .gt.vt b,
+  .grid.gmos > .gt.vt small {
+    white-space: normal;
+    transform: none;
+    writing-mode: horizontal-tb;
+  }
+  .grid.gmos > .gt.lg b {
+    font-size: var(--mfs, 16px);
+  }
+}
+
+/* ==========================================================================
+   Поиск
+   ========================================================================== */
+
+.sbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 380px;
+  margin-top: 20px;
+  padding: 0 14px;
+  background: var(--bg);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow .25s;
+}
+.sbox:focus-within {
+  box-shadow: 0 0 0 2px var(--ac), 0 14px 30px -16px var(--ac);
+}
+.sbox svg {
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+}
+.sbox input {
+  flex: 1;
+  padding: 9px 0;
+  font: 500 15px Onest, sans-serif;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+/* Вкладки результатов; на узком экране прокручиваются по горизонтали. */
+.stabs {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0 6px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stabs::-webkit-scrollbar {
+  display: none;
+}
+.stabs button {
+  flex: none;
+  padding: 9px 18px;
+  font-weight: 500;
+  color: var(--mute);
+  background: var(--sf);
+  border-radius: 999px;
+  transition: background .2s, color .2s, transform .15s;
+}
+.stabs button:hover {
+  color: var(--ink);
+}
+.stabs button:active {
+  transform: scale(.95);
+}
+.stabs button.on {
+  font-weight: 700;
+  color: var(--on);
+  background: var(--ac);
+}
+.stabs sup {
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: .7;
+}
+
+/* Подсказка над результатами: показан запрос в другой раскладке или похожее (опечатка) */
+.shint {
+  margin: 10px 0 -4px;
+  padding: 8px 14px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   Медиатека
+   ========================================================================== */
+
+/* Шапка медиатеки (libraryBanner в script.js) — зеркало шапки альбома и плейлиста (.head): справа
+   обложка с сердцем (LIBRARY_COVER), слева от неё подписи и «Слушать». Обложка — тёплый тёмно-винный фон;
+   крупное сердце сдвинуто вправо и вниз (центр — 63 % / 58 %), вокруг него — контуры-эхо, а за ним
+   свечение и бороздки, как у пластинки, с тем же центром. Сердце и кнопка «Слушать» — ровно цвета
+   лайка в списках (--like), сплошной заливкой. */
+.libcv {
+  position: relative;
+  flex: none;
+  width: 200px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 63% 58%, color-mix(in srgb, var(--like) 38%, transparent) 0, transparent 62%),
+    repeating-radial-gradient(circle at 63% 58%, rgba(255, 255, 255, .05) 0 1px, transparent 1.5px 9px),
+    linear-gradient(150deg, #4b141b, #1a0507);
+  border-radius: 18px;
+  box-shadow: 0 22px 40px -18px color-mix(in srgb, var(--like) 70%, transparent);
+}
+.libcv svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.libcv .h {
+  fill: var(--like);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+}
+/* контуры-эхо: тонкие линии цвета лайка, дальний — бледнее */
+.libcv .e1,
+.libcv .e2 {
+  fill: none;
+  stroke: var(--like);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.libcv .e1 {
+  opacity: .5;
+}
+.libcv .e2 {
+  opacity: .22;
+}
+
+/* «Слушать» в медиатеке — ровно того же красного, что сердце на обложке и лайки в списках */
+.cta.love {
+  color: #fff;
+  background: var(--like);
+  box-shadow: 0 12px 26px -12px var(--like);
+}
+.cta.love:hover {
+  box-shadow: 0 14px 28px -10px var(--like);
+}
+.cta.love.lsn:is([data-st="on"], [data-st="paused"]) {
+  --ring: var(--like);
+}
+
+/* Шапка медиатеки — зеркальное отражение обычной шапки (.head): обложка у правого края области,
+   подписи и «Слушать» — слева от неё и выровнены по правому краю, к обложке. Порядок в разметке
+   прежний (обложка, затем текст) — меняется только направление ряда, поэтому на узком экране
+   обложка, как и в других шапках, встаёт над подписями. Текстовый блок, как в .head, занимает всё
+   оставшееся место; абзац ограничен по ширине (max-width) и прижимается вправо отдельно. */
+.head.libhead {
+  flex-direction: row-reverse;
+}
+.head.libhead > div:last-child {
+  text-align: right;
+}
+.head.libhead .lead {
+  margin-left: auto;
+}
+/* «Слушать» — к правому краю строки (подпись внутри кнопки по-прежнему по центру: это <button>) */
+.head.libhead .row {
+  justify-content: flex-end;
+}
+
+@media (max-width: 560px) {
+  .libcv {
+    width: min(200px, 64vw);
+  }
+}
+
+.lsub {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 16px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border-radius: 0;
+}
+.lsub button {
+  padding: 12px 22px;
+  font: 700 16px Onest, sans-serif;
+  color: var(--ink);
+  background: transparent;
+  border-radius: 999px;
+  transition: background .2s, color .2s, transform .15s;
+}
+.lsub button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.lsub button.on,
+.lsub button.on:hover {
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+.lsub button:active {
+  transform: scale(.96);
+}
+
+/* ==========================================================================
+   Элементы управления плеером: кнопки, прогресс, громкость
+   ========================================================================== */
+
+.i2,
+.playing .i1 {
+  display: none;
+}
+.playing .i2 {
+  display: block;
+}
+
+.pr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+
+/* Полоса прогресса; ширину заполнения выставляет tickUi() в script.js. */
+.pt {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  overflow: visible;
+  background: var(--line);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.pt i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ac);
+  border-radius: 2px;
+  transition: none;
+}
+.pt::after {
+  content: "";
+  position: absolute;
+  inset: -9px 0;
+}
+
+.sctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.sctl button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+  border-radius: 50%;
+  transition: transform .2s, background .2s;
+}
+.sctl button:hover {
+  background: var(--sf);
+  transform: scale(1.1);
+}
+.sctl .pp {
+  width: 64px;
+  height: 64px;
+  color: var(--on);
+  background: var(--ac);
+  box-shadow: 0 10px 24px -8px var(--ac);
+}
+.sctl .pp:hover {
+  background: var(--ac);
+  transform: scale(1.08);
+}
+.sctl .pp svg {
+  width: 26px;
+  height: 26px;
+}
+.sctl .tg,
+.sctl .lk {
+  color: var(--mute);
+}
+.sctl .tg.on,
+.sctl .lk.on {
+  color: var(--tx);
+}
+.sctl .tg.on::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  background: var(--tx);
+  border-radius: 50%;
+}
+.sctl .mn {
+  color: var(--mute);
+}
+
+.svol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
+  color: var(--mute);
+}
+.svol input {
+  accent-color: var(--ac);
+}
+.svol input,
+.vol input {
+  width: 0;
+  margin-left: -8px;
+  opacity: 0;
+  transition: width .35s cubic-bezier(.2, .8, .2, 1), opacity .25s, margin .35s;
+}
+.svol:hover input,
+.svol:has(:focus-visible) input,
+.vol:hover input,
+.vol:has(:focus-visible) input {
+  width: 110px;
+  margin-left: 0;
+  opacity: 1;
+}
+.svol,
+.vol {
+  border-radius: 999px;
+}
+.svol svg {
+  cursor: pointer;
+}
+.svol.vbox {
+  --vh: var(--sf);
+  gap: 0;
+  margin-left: 6px;
+}
+.svol.vbox:hover,
+.svol.vbox:has(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.vi {
+  flex: none;
+  transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
+  cursor: pointer;
+}
+/* Дуги и крестик значка громкости — линии; длину дуг задаёт script.js (volumeIconHtml / paintVolumeIcon) */
+.vi .vw,
+.vi .vx {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.vi .vw {
+  transition: stroke-dasharray .25s ease, stroke-dashoffset .25s ease, opacity .2s ease;
+}
+.vi .vx {
+  opacity: 0;
+  transform: scale(.4);
+  transform-origin: 18px 12px;
+  transition: opacity .2s ease, transform .3s cubic-bezier(.2, 1.4, .4, 1);
+}
+.vi.mute .vw {
+  opacity: 0 !important;   /* уровень мог остаться прежним (громкость запомнена) — дуги всё равно гаснут */
+}
+.vi.mute .vx {
+  opacity: 1;
+  transform: none;
+}
+
+/* Громкость: ползунок выезжает при наведении на значок. */
+.vbox {
+  display: flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 999px;
+  transition: background .35s, box-shadow .35s;
+}
+.vbox:hover,
+.vbox:has(:focus-visible) {
+  background: var(--vh, rgba(255, 255, 255, .12));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.vbox:hover .vsl,
+.vbox:has(:focus-visible) .vsl {
+  width: 128px;
+  opacity: 1;
+}
+.vbox:hover .vi,
+.vbox:has(:focus-visible) .vi {
+  transform: scale(1.3);
+}
+:root[data-eff="light"] .vbox {
+  --vh: rgba(20, 22, 30, .06);
+}
+:root[data-eff="light"] .vbox:hover,
+:root[data-eff="light"] .vbox:has(:focus-visible) {
+  box-shadow: inset 0 0 0 1px rgba(20, 22, 30, .1);
+}
+
+.vsl {
+  display: block;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width .5s cubic-bezier(.2, .8, .2, 1), opacity .3s;
+}
+.vsl input,
+.vbox:hover .vsl input,
+.vbox:has(:focus-visible) .vsl input {
+  display: block;
+  width: 110px;
+  margin: 0 4px 0 8px;
+  opacity: 1;
+  transition: none;
+}
+
+[data-a=rpt] {
+  position: relative;
+}
+
+/* Повтор одного трека — маленькая «1» на кнопке повтора. */
+[data-a=rpt].one::before {
+  content: "1";
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  font: 800 9px/13px Onest, sans-serif;
+  text-align: center;
+  color: var(--bg, #000);
+  background: var(--tx);
+  border-radius: 7px;
+}
+
+/* ==========================================================================
+   «Сейчас играет»: проигрыватель с пластинкой на главной
+   Скорость вращения пластинки — 33⅓ об/мин (1,8 с на оборот, анимация spin);
+   разгон и остановку делает script.js через playbackRate (spinTo).
+   ========================================================================== */
+
+/* Проигрыватель на главной. Пока он на экране, нижняя панель плеера спрятана (stage-on). */
+#np {
+  position: relative;
+  top: auto;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  align-items: center;
+  align-self: start;
+  justify-items: stretch;
+  gap: 60px;
+  max-height: none;
+  padding: 34px 0 50px;   /* воздух над и под проигрывателем — до шапки и до плиток ниже */
+  overflow: visible;
+  text-align: left;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+#np .info {
+  min-width: 0;
+}
+#np .art {
+  display: block;
+  overflow: hidden;
+  font: 500 23px Onest, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#np .chips2 {
+  justify-content: flex-start;
+  margin-top: 14px;
+  gap: 8px;
+}
+/* Жанр — крупным «чипом»; по нажатию — страница жанра */
+#np .chips2 .tag {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 15px;
+  font-size: 14px;
+  color: var(--tx);
+  background: var(--sf);
+  transition: background .2s, transform .2s;
+}
+#np .chips2 .tag:hover {
+  background: color-mix(in srgb, var(--ac) 22%, var(--sf));
+  transform: translateY(-1px);
+}
+/* Полоса и кнопки крупного проигрывателя — чуть крупнее, чем в остальных плеерах, но не главнее самой
+   пластинки и названия трека */
+#np .pr {
+  max-width: 560px;
+  font-size: 14px;
+}
+#np .sctl {
+  gap: 6px;
+  margin-top: 16px;
+}
+#np .sctl button {
+  width: 44px;
+  height: 44px;
+}
+#np .sctl button svg {
+  width: 20px;
+  height: 20px;
+}
+#np .sctl .pp {
+  width: 64px;
+  height: 64px;
+}
+#np .sctl .pp svg {
+  width: 26px;
+  height: 26px;
+}
+#np .hint {
+  max-width: 46ch;
+  max-height: 80px;
+  margin-top: 14px;
+  padding: 0;
+  overflow: hidden;
+  transition: opacity .4s, transform .4s, max-height .45s, margin .45s;
+}
+#np .hint.gone {
+  max-height: 0;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+#np .bt {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.15em;
+  margin: 12px 0 6px;
+  font-size: clamp(34px, 4.8vw, 68px);
+  line-height: 1.02;
+}
+#np .bt span {
+  display: -webkit-box;
+  padding-bottom: .08em;
+  padding-right: .12em;
+  overflow: hidden;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.art {
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--tx);
+}
+
+.chips2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Проигрыватель — контейнер: длина иглы и её место задаются в cqw (доля ширины проигрывателя),
+   поэтому на пластинку любого размера игла ложится одинаково */
+.turn {
+  position: relative;
+  width: 360px;
+  aspect-ratio: 1;
+  margin-left: 6px;
+  container-type: inline-size;
+}
+.turn::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  display: none;
+  border-radius: 50%;
+  border: 1px dashed var(--line);
+}
+.turn .vinyl {
+  width: 100%;
+}
+
+/* Игла (тонарм). Угол при перетаскивании задаёт script.js (style.rotate), без него — по состоянию паузы.
+   Трубка прямая — фон самого .arm (полоса 10 px), опора — ::before, а загнутый к пластинке кончик
+   с головкой — SVG внутри (ARM_TIP в script.js): он начинается там, где кончается полоса (22 px от низа). */
+.arm {
+  position: absolute;
+  top: -2.7cqw;
+  right: -12cqw;
+  z-index: 3;
+  width: 30px;
+  height: 70cqw;
+  background: linear-gradient(var(--ink), var(--mute)) 10px 0 / 10px calc(100% - 22px) no-repeat;
+  transform-origin: 15px 16px;
+  rotate: 3deg;
+  transition: rotate .45s cubic-bezier(.25, 1, .5, 1);
+  cursor: grab;
+  touch-action: none;
+}
+.arm .tip {
+  position: absolute;
+  bottom: -38px;
+  left: 0;
+  width: 30px;
+  height: 60px;
+  overflow: visible;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .35));
+}
+.arm .tip .bend {
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 10px;
+  stroke-linecap: round;
+}
+.arm .tip .head {
+  fill: url(#armh);
+}
+.arm .tip .h0 {
+  stop-color: var(--ac);
+}
+.arm .tip .h1 {
+  stop-color: color-mix(in srgb, var(--ac) 72%, #000);
+}
+.arm::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 36px;
+  height: 36px;
+  background: var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--line);
+}
+.playing .arm {
+  rotate: calc(11deg + var(--p, 0)*13deg);
+}
+.arm:active {
+  cursor: grabbing;
+}
+
+.bt {
+  margin: 14px 0 8px;
+  font: 700 clamp(34px, 5.6vw, 72px)/1 Unbounded, sans-serif;
+  letter-spacing: -.04em;
+  overflow-wrap: break-word;
+}
+.bt.lnk {
+  pointer-events: none;
+}
+.bt.lnk > span {
+  pointer-events: auto;
+}
+
+/* Пока на экране большая пластинка, нижняя панель уезжает вниз. */
+body.stage-on #player {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(90px) scale(.92);
+  transition-delay: 0s;
+  pointer-events: none;
+}
+
+/* Обложка альбома слева от подписей: низом вровень со строкой жанра и альбома */
+.ihead {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+.itext {
+  flex: 1;
+  min-width: 0;
+}
+.itext .bt {
+  margin-top: 12px;
+}
+
+.alb2 {
+  display: block;
+  flex: none;
+  width: 200px;
+  text-align: left;
+  transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
+  cursor: pointer;
+}
+.alb2:hover {
+  transform: translateY(-6px);
+}
+.alb2:hover .alb2-cv::after {
+  translate: 120% 0;
+}
+.alb2 span {
+  display: flex;
+  min-width: 0;
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.alb2 .an {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alb2 .ay {
+  flex: none;
+  font-style: normal;
+  white-space: pre;
+}
+
+.alb2-cv {
+  position: relative;
+  display: block;
+  width: 200px;
+  height: 200px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 72% 72%, rgba(255, 255, 255, .2) 0 26%, transparent 26.5%),
+    linear-gradient(135deg, rgba(255, 255, 255, .3), transparent 55%),
+    linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 20px;
+  box-shadow: 0 26px 40px -20px var(--a), 0 0 0 1px rgba(255, 255, 255, .1);
+}
+.alb2-cv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .38) 50%, transparent 65%);
+  translate: -120% 0;
+  transition: translate .7s cubic-bezier(.2, .8, .2, 1);
+}
+.alb2-cv[data-p],
+.fscv[data-p],
+.alb-cv[data-p] {
+  background:
+    var(--pat),
+    linear-gradient(135deg, rgba(255, 255, 255, .28), transparent 55%),
+    linear-gradient(135deg, var(--a), var(--b));
+}
+.alb2-cv.im[data-p],
+.fscv.im[data-p],
+.alb-cv.im[data-p] {
+  background: var(--img) center/cover no-repeat, linear-gradient(135deg, var(--a), var(--b));
+}
+.alb2-cv.im::before,
+.fscv.im::before {
+  display: none;
+}
+
+/* Пластинка: канавки — --rec-body, этикетка — обложка альбома (--img, класс lb). */
+.vinyl {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .65);
+  transition: box-shadow .5s;
+}
+.playing .vinyl {
+  box-shadow: 0 24px 70px -14px var(--am);
+}
+.vinyl.lb .vr::before {
+  background:
+    radial-gradient(circle closest-side, transparent 0 86%, rgba(0, 0, 0, .45) 100%),
+    var(--img) center/cover no-repeat,
+    linear-gradient(135deg, var(--a), var(--b));
+}
+
+/* Вращается только диск с канавками; разгон и остановку делает spinTo() через playbackRate. */
+.vr {
+  position: absolute;
+  inset: 0;
+  background: var(--rec-body);
+  border-radius: 50%;
+  animation: spin 1.8s linear infinite;
+}
+.vr::before {
+  content: "";
+  position: absolute;
+  inset: 33.3%;
+  background:
+    radial-gradient(circle closest-side, transparent 0 86%, rgba(0, 0, 0, .38) 100%),
+    radial-gradient(circle closest-side, transparent 0 52%, rgba(255, 255, 255, .14) 53% 54%, transparent 55%),
+    linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #0a0a10, 0 0 0 4px rgba(255, 255, 255, .12);
+}
+.vr::after {
+  content: "";
+  position: absolute;
+  inset: 48.3%;
+  background: radial-gradient(circle closest-side, #030304 0 38%, #d3d6df 42% 62%, #80848f 72%, #2a2b33 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .5);
+}
+
+.vs {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 25deg, transparent 0 4%, rgba(255, 255, 255, .3) 10%, rgba(185, 210, 255, .16) 14%, transparent 21%, transparent 50%, rgba(255, 255, 255, .2) 60%, rgba(255, 225, 190, .11) 65%, transparent 72%);
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 33%, #000 34%);
+  mask: radial-gradient(circle closest-side, transparent 0 33%, #000 34%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .art,
+  .art2 {
+    display: inline-block;
+    padding: 8px 0;
+  }
+}
+
+/* Окно поуже (ноутбук): проигрыватель чуть компактнее, чтобы кнопки шли одной строкой */
+@media (max-width: 1240px) and (min-width: 1001px) {
+  #np {
+    grid-template-columns: 330px 1fr;
+    gap: 52px;
+  }
+  .turn {
+    width: 316px;
+  }
+  .alb2,
+  .alb2-cv {
+    width: 176px;
+  }
+  .alb2-cv {
+    height: 176px;
+  }
+  #np .sctl {
+    gap: 4px;
+  }
+  #np .sctl button {
+    width: 42px;
+    height: 42px;
+  }
+  #np .sctl .pp {
+    width: 60px;
+    height: 60px;
+  }
+}
+/* Пока кнопки помещаются в строку, раскрытая «таблетка» громкости не переносится на новую строку,
+   а просто выходит вправо — иначе ряд кнопок прыгал бы при наведении */
+@media (min-width: 821px) {
+  #np .sctl {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Узкое окно: пластинка и подписи по-прежнему рядом, только мельче. Справа от пластинки
+   оставлено место под иглу (она выходит за пластинку на 12 % её ширины), чтобы не наезжать на подписи. */
+@media (max-width: 1000px) and (min-width: 641px) {
+  #np {
+    grid-template-columns: minmax(180px, 34%) minmax(0, 1fr);
+    gap: 54px;
+  }
+  .turn {
+    width: calc(100% - 6px);
+    margin-left: 0;
+  }
+  .ihead {
+    gap: 20px;
+  }
+  .alb2,
+  .alb2-cv {
+    width: 132px;
+  }
+  .alb2-cv {
+    height: 132px;
+    border-radius: 16px;
+  }
+  .alb2 span {
+    font-size: 13px;
+  }
+  #np .bt {
+    font-size: clamp(28px, 4.6vw, 44px);
+  }
+  #np .art {
+    font-size: 19px;
+  }
+  #np .sctl {
+    gap: 2px;
+  }
+  #np .sctl button {
+    width: 38px;
+    height: 38px;
+  }
+  #np .sctl button svg {
+    width: 18px;
+    height: 18px;
+  }
+  #np .sctl .pp {
+    width: 56px;
+    height: 56px;
+  }
+  #np .sctl .pp svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Узкое окно и телефон: большой обложке рядом с названием тесно — она становится компактной
+   плашкой над названием (маленькая обложка и название альбома с годом), как в прежних версиях */
+@media (max-width: 820px) {
+  .ihead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .itext {
+    width: 100%;
+  }
+  #np .alb2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    max-width: 100%;
+    padding: 5px 14px 5px 5px;
+    background: var(--sf);
+    border-radius: 14px;
+  }
+  #np .alb2:hover {
+    transform: none;
+    background: color-mix(in srgb, var(--ac) 18%, var(--sf));
+  }
+  #np .alb2-cv {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1);
+  }
+  #np .alb2 span {
+    margin-top: 0;
+    font-size: 13px;
+  }
+  #np .itext .bt {
+    margin-top: 6px;
+  }
+}
+
+/* Узкое окно (641–820 px): кнопки — две ровные строки по пять: основные (перемешать, назад, пауза,
+   вперёд, повтор) и остальные (нравится, меню, очередь, на весь экран, громкость) */
+@media (max-width: 820px) and (min-width: 641px) {
+  #np .sctl {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    justify-content: start;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  #np .sctl > * {
+    justify-self: center;
+  }
+}
+
+/* Телефон: в одну колонку */
+@media (max-width: 640px) {
+  #np {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    text-align: center;
+  }
+  #np .chips2 {
+    justify-content: center;
+    margin-inline: auto;
+  }
+
+  .turn {
+    width: min(240px, 70%);
+    margin: 0 auto;
+  }
+
+  .ihead {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .itext .chips2 {
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   Нижняя панель плеера
+   ========================================================================== */
+
+/* Нижняя панель плеера: стеклянная, в цвет играющего альбома. */
+#player {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 520px) 1fr;
+  align-items: center;
+  gap: 20px;
+  width: min(900px, calc(100% - 24px));
+  padding: 10px 18px;
+  color: #fff;
+  background: color-mix(in srgb, var(--am) 24%, rgba(10, 12, 18, .6));
+  border-radius: 30px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 0 16px -5px color-mix(in srgb, var(--am) 38%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  translate: -50% 0;
+  transition:
+    background .9s,
+    transform 1.1s cubic-bezier(.16, 1, .3, 1) .12s,
+    opacity .8s ease .12s,
+    filter .8s ease .12s;
+  animation: none;
+}
+#player .lk {
+  color: rgba(255, 255, 255, .5);
+}
+#player .lk.on {
+  color: var(--ac);
+}
+#player .now {
+  min-width: 0;
+}
+#player .mn {
+  color: rgba(255, 255, 255, .55);
+}
+#player .fsb {
+  color: rgba(255, 255, 255, .75);
+}
+:root[data-eff="light"] #player {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--am) 14%, rgba(255, 255, 255, .82));
+  box-shadow: 0 0 0 1px rgba(20, 22, 30, .08), 0 18px 44px -20px rgba(20, 22, 30, .5);
+}
+:root[data-eff="light"] #player .lk,
+:root[data-eff="light"] #player .mn,
+:root[data-eff="light"] #player .btns .tg,
+:root[data-eff="light"] #player .fsb {
+  color: var(--mute);
+}
+:root[data-eff="light"] #player .lk.on,
+:root[data-eff="light"] #player .btns .tg.on {
+  color: var(--tx);
+}
+:root[data-eff="light"] #player .btns button:hover {
+  color: var(--ink);
+  background: rgba(20, 22, 30, .07);
+}
+:root[data-eff="light"] #player .pp:hover {
+  background: var(--ac);
+}
+#player [data-a=rpt].one::before {
+  color: var(--on);
+  background: var(--ac);
+}
+.ic.mn:hover,
+#player .mn:hover,
+:root[data-eff="light"] #player .mn:hover,
+.sctl .mn:hover {
+  color: var(--ink);
+  background: transparent;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.now span {
+  min-width: 0;
+}
+.now b,
+.now small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.now small {
+  opacity: .6;
+}
+.now b.lnk:hover,
+.nm b:hover,
+.bt.lnk:hover span,
+#fs .bt.lnk:hover,
+.arl:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Имена исполнителей в подписи трека (основной и приглашённые, feat.): у каждого, кто есть в каталоге,
+   своя ссылка на страницу — подчёркивается только имя под курсором, а не вся строка */
+.arl {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ctrl {
+  display: grid;
+  gap: 6px;
+}
+
+.btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.btns button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  transition: .2s;
+}
+.btns button:hover {
+  background: rgba(128, 128, 150, .28);
+}
+.btns .pp {
+  width: 46px;
+  height: 46px;
+  color: var(--on);
+  background: var(--ac);
+}
+.btns .pp:hover {
+  background: var(--ac);
+  transform: scale(1.1);
+}
+.btns .tg {
+  position: relative;
+  color: rgba(255, 255, 255, .5);
+}
+.btns .tg.on {
+  color: var(--ac);
+}
+.btns .tg.on::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  background: var(--ac);
+  border-radius: 50%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  opacity: .9;
+}
+.bar span {
+  width: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Прогресс в нижней панели; щелчок по нему перематывает трек. */
+.trk {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 14px;
+  cursor: pointer;
+}
+.trk::before {
+  content: "";
+  flex: 1;
+  height: 4px;
+  background: rgba(128, 128, 150, .35);
+  border-radius: 2px;
+}
+.trk i {
+  position: absolute;
+  height: 4px;
+  background: var(--ac);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.trk:hover i {
+  height: 6px;
+}
+.trk i::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--bg);
+  border-radius: 50%;
+  translate: 0 -50%;
+  scale: 0;
+  transition: scale .15s;
+}
+.trk:hover i::after {
+  scale: 1;
+}
+:root[data-eff="light"] .trk::before {
+  background: rgba(20, 22, 30, .16);
+}
+:root[data-eff="light"] .trk i::after {
+  background: var(--ink);
+}
+
+.vol {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.vol input {
+  accent-color: var(--ac);
+}
+
+.alb {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin-right: 18px;
+}
+.alb:hover .alb-rec {
+  translate: 6px 0;
+}
+
+.alb-cv {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .3), transparent 55%),
+    linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 10px;
+  box-shadow: 0 6px 14px -4px rgba(0, 0, 0, .55);
+}
+
+/* Маленькая пластинка, выезжающая из-под обложки во время воспроизведения. */
+.alb-rec {
+  position: absolute;
+  top: 3px;
+  left: 22px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transition: translate .45s cubic-bezier(.2, .8, .2, 1);
+}
+.alb-rec,
+.playing .alb-rec {
+  animation: spin 1.8s linear infinite;
+}
+
+@media (pointer: coarse) {
+  .btns button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (min-width: 821px) {
+  #player {
+    grid-template-columns: minmax(0, 230px) minmax(0, 440px) auto;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    height: 86px;
+  }
+}
+
+@media (max-width: 820px) {
+  #player {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  #player .bar {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 6px;
+    display: block;
+    width: auto;
+  }
+  #player .bar span {
+    display: none;
+  }
+  #player .trk {
+    height: 3px;
+  }
+
+  .vol,
+  .bar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Плеер на весь экран
+   ========================================================================== */
+
+/* Плеер на весь экран: появляется с классом vz, исчезает с out.
+   Элементы управления видны с классом ui и прячутся через 3 с без движения курсора. */
+#fs {
+  --ink: #f4f4f8;
+  --mute: #b3b7c6;
+  --sf: rgba(255, 255, 255, .12);
+  --bg: #0a0c11;
+  --line: rgba(255, 255, 255, .2);
+  --tx: var(--a);
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 4vw, 64px);
+  overflow: auto;
+  color: var(--ink);
+  background: radial-gradient(80% 80% at 22% 45%, color-mix(in srgb, var(--a) 40%, #080a0f), #080a0f 70%);
+  /* раскрывается кругом из кнопки, которой его открыли (--ox, --oy задаёт script.js) */
+  animation: fsin .75s cubic-bezier(.65, 0, .35, 1);
+}
+#fs::before,
+#fs::after {
+  content: "";
+  position: fixed;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  opacity: .35;
+  filter: blur(90px);
+  animation: drift 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+#fs::before {
+  left: -20vmax;
+  top: -20vmax;
+  background: var(--a);
+}
+#fs::after {
+  right: -25vmax;
+  bottom: -25vmax;
+  background: var(--b);
+  animation-delay: -9s;
+}
+#fs .bt {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.05em;
+  padding-right: .1em;
+  font-size: clamp(36px, 6vw, 84px);
+  line-height: 1.02;
+  text-wrap: balance;
+  word-break: normal;
+  hyphens: auto;
+}
+#fs .pr {
+  max-width: 560px;
+  margin-top: 18px;
+}
+#fs:not(.ui) {
+  cursor: none;
+}
+#fs.out {
+  animation: fsout .6s cubic-bezier(.65, 0, .35, 1) forwards;
+  pointer-events: none;
+}
+/* Содержимое: при открытии всплывает из глубины, при закрытии уходит в неё чуть раньше фона */
+#fs .fsb2 {
+  animation: fscontent .9s cubic-bezier(.2, .8, .2, 1) .12s backwards;
+}
+#fs.out .fsb2 {
+  animation: fscontentout .35s cubic-bezier(.4, 0, 1, 1) forwards;
+}
+#fs .bt.lnk:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#fs .bt > span {
+  display: block;
+}
+/* Исполнитель — тем же акцентным цветом, что кнопка «Играть» и сердечко */
+#fs .art2 {
+  color: var(--ac);
+}
+:root[data-eff="light"] #fs {
+  --ink: #14161c;
+  --mute: #5d6372;
+  --sf: rgba(20, 22, 30, .06);
+  --bg: #f3f3f6;
+  --line: rgba(20, 22, 30, .14);
+  --tx: inherit;
+  background: radial-gradient(80% 80% at 22% 45%, color-mix(in srgb, var(--am) 55%, #f6f6f9), #f6f6f9 72%);
+}
+:root[data-eff="light"] #fs::before {
+  background: var(--am);
+  opacity: .55;
+}
+:root[data-eff="light"] #fs::after {
+  background: color-mix(in srgb, var(--am) 70%, var(--a));
+  opacity: .3;
+}
+:root[data-eff="dark"] #fs {
+  --mute: #a9a9b0;
+  --bg: #000;
+  --sf: rgba(255, 255, 255, .1);
+  background: radial-gradient(80% 80% at 22% 45%, color-mix(in srgb, var(--a) 34%, #000), #000 70%);
+}
+
+.fsb2 {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 560px);
+  align-items: center;
+  gap: clamp(40px, 7vw, 110px);
+  width: 100%;
+  max-width: 1200px;
+  margin: auto;
+}
+
+.art2 {
+  margin-bottom: 10px;
+  font: 500 24px Onest, sans-serif;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--a);
+}
+
+/* Плеер на весь экран, всплывающее окно или картинка на весь экран — страница под ними не прокручивается.
+   Место полосы прокрутки сохраняется, чтобы страница не дёргалась вбок. */
+body.fs-on,
+body.modal-on,
+body.lb-on {
+  overflow: hidden;
+}
+
+.fsc {
+  --w: min(40vh, 400px);
+  position: relative;
+  width: var(--w);
+  margin-right: calc(var(--w)*.38);
+  animation: rise2 .9s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+.fscv {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 72% 72%, rgba(255, 255, 255, .2) 0 26%, transparent 26.5%),
+    radial-gradient(circle at 72% 72%, transparent 0 36%, rgba(255, 255, 255, .16) 36.5% 37.5%, transparent 38%),
+    linear-gradient(135deg, rgba(255, 255, 255, .3), transparent 55%),
+    linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 26px;
+  box-shadow: 0 50px 90px -30px var(--a), 0 20px 40px -20px rgba(0, 0, 0, .7);
+}
+
+.fsrec {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 46%;
+  z-index: 0;
+  aspect-ratio: 1;
+  background: none;
+  border-radius: 50%;
+  box-shadow: none;
+  translate: -24% 0;
+  transition: translate 1s cubic-bezier(.2, .8, .2, 1);
+  animation: none;
+}
+.playing .fsrec {
+  translate: none;
+  animation: none;
+}
+.fsrec .vinyl {
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 20px 50px -14px rgba(0, 0, 0, .6);
+}
+.playing .fsrec .vinyl {
+  box-shadow: 0 20px 60px -14px var(--am);
+}
+:root[data-eff="light"] .playing .fsrec .vinyl {
+  box-shadow: 0 40px 90px -30px color-mix(in srgb, var(--a) 70%, transparent);
+}
+
+.fsi > * {
+  animation: rise2 .8s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.fsi > :nth-child(2) {
+  animation-delay: .08s;
+}
+.fsi > :nth-child(3) {
+  animation-delay: .16s;
+}
+.fsi > :nth-child(4) {
+  animation-delay: .24s;
+}
+.fsi {
+  padding: 28px 0;
+}
+.fsi:hover .fshint,
+.fsi:has(:focus-visible) .fshint,
+.fsi.open .fshint {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* При смене трека подписи появляются заново: классы cA и cB чередуются (fsUpdate). */
+.fsi .cA {
+  animation: rise3 .55s cubic-bezier(.2, .8, .2, 1);
+}
+.fsi .cB {
+  animation: rise4 .55s cubic-bezier(.2, .8, .2, 1);
+}
+.fsi:hover .fsctl,
+.fsi:has(:focus-visible) .fsctl,
+.fsi.open .fsctl {
+  grid-template-rows: 1fr;
+  max-height: none;
+  overflow: visible;
+  opacity: 1;
+  transform: none;
+  transition: grid-template-rows .9s cubic-bezier(.22, 1, .36, 1);
+}
+.fsi:hover .fsin > *,
+.fsi:has(:focus-visible) .fsin > *,
+.fsi.open .fsin > * {
+  transform: none;
+}
+
+.fsmeta {
+  margin-top: 8px;
+  overflow-wrap: break-word;
+  color: var(--mute);
+}
+
+.fshint {
+  max-height: 30px;
+  margin-top: 18px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--mute);
+  transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1), max-height .6s ease, margin .6s ease;
+}
+.fshint.gone {
+  max-height: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.fsctl .pr {
+  margin-top: 6px;
+}
+.fsctl .sctl {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.fsctl {
+  display: grid;
+  grid-template-rows: 0fr;
+  max-height: none;
+  overflow: visible;
+  opacity: 1;
+  transform: none;
+  transition: grid-template-rows .9s cubic-bezier(.22, 1, .36, 1);
+}
+.fsctl .pp {
+  box-shadow: none;
+}
+
+.fsin {
+  min-height: 0;
+  margin: 0 -10px -6px;
+  padding: 0 10px 6px;
+  overflow: visible;
+  clip-path: inset(0 -30px -140px -30px);
+}
+.fsin > * {
+  transform: translateY(calc(-100% - 16px));
+  transition: transform .9s cubic-bezier(.22, 1, .36, 1);
+}
+
+.fsmv {
+  display: flow-root;
+}
+
+@media (hover: none) {
+  .fshint {
+    font-size: 0;
+  }
+  .fshint::after {
+    content: "Коснитесь, чтобы управлять";
+    font-size: 13px;
+  }
+  :root[lang="uk"] .fshint::after {
+    content: "Торкніться, щоб керувати";
+  }
+}
+
+@media (max-width: 820px) {
+  #fs .sctl {
+    justify-content: center;
+  }
+  #fs .pr {
+    margin-inline: auto;
+  }
+  #fs .bt {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .fsb2 {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    text-align: center;
+  }
+
+  .fsc {
+    --w: min(52vw, 260px);
+    left: calc(var(--w)*-.19);
+    margin: 0 auto;
+  }
+}
+
+/* ==========================================================================
+   Меню, модальные окна, уведомления
+   ========================================================================== */
+
+.drop {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 30;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+}
+
+/* Высоту меню не ограничиваем заранее: menuAt() в script.js сама сжимает его (и включает прокрутку),
+   только если над или под кнопкой правда не хватает места */
+#menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 210px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+}
+
+.drop button,
+#menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 10px;
+}
+
+#menu button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+#menu button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* разделитель — вровень с текстом пунктов (6 px отступа меню + 10 px у пункта) */
+#menu hr {
+  height: 1px;
+  margin: 5px 10px;
+  background: var(--line);
+  border: 0;
+  opacity: .5;
+}
+#menu .mh {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* В полноэкранном режиме меню и окна переносятся внутрь #fs (host() в script.js). */
+#fs #menu,
+#fs #bd {
+  --sf: #1b1e29;
+  --bg: #2b2f40;
+  --ink: #f4f4f8;
+  --mute: #b3b7c6;
+  --line: rgba(255, 255, 255, .18);
+}
+
+.drop,
+#menu {
+  background: color-mix(in srgb, var(--sf) 74%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .55), inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  transform-origin: top right;
+  transition: opacity .24s ease, transform .38s var(--ease), visibility 0s;
+  animation: none;
+}
+
+#menu[hidden],
+.drop[hidden] {
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px) scale(.94);
+  transition: opacity .16s ease, transform .2s ease, visibility 0s linear .2s;
+  pointer-events: none;
+}
+/* Меню под кнопкой (плеер на главной, полоса сверху) — зеркально меню над кнопкой (нижняя панель):
+   тоже «садится» на кнопку с дальней стороны (menuAt выставляет data-dir). */
+#menu[data-dir="down"] {
+  transform-origin: bottom right;
+}
+#menu[data-dir="down"][hidden] {
+  transform: translateY(8px) scale(.94);
+}
+:root[data-eff="light"] #fs #menu,
+:root[data-eff="light"] #fs #bd {
+  --sf: #fff;
+  --bg: #f3f3f6;
+  --ink: #14161c;
+  --mute: #5d6372;
+  --line: rgba(20, 22, 30, .12);
+}
+:root[data-eff="dark"] #fs #menu,
+:root[data-eff="dark"] #fs #bd {
+  --sf: #131316;
+  --bg: #1f1f23;
+  --mute: #a9a9b0;
+  --line: rgba(255, 255, 255, .14);
+}
+
+.drop button:hover,
+#menu button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+#fs #menu button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .09);
+}
+:root[data-eff="light"] #fs #menu button:hover:not(:disabled) {
+  background: rgba(20, 22, 30, .06);
+}
+
+.fld {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* длинное содержимое (имя файла) не расширяет окно */
+  align-content: start;                    /* в ряду формы поля выровнены по верху, даже если сосед выше */
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.fld input,
+.fld select {
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  outline: 0;
+}
+.fld input:focus,
+.fld select:focus {
+  border-color: var(--ac);
+}
+/* Свои выпадающие списки и календарь (enhanceFields в script.js): системное поле спрятано,
+   но остаётся в форме; вместо него — кнопка в стиле полей, под ней панель .pop */
+.fld {
+  position: relative;
+}
+.nat {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--ink) 4%, var(--bg));
+}
+.pick:focus-visible,
+.pick.open {
+  border-color: var(--ac);
+  outline: 0;
+}
+.pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick.ph span {
+  color: var(--mute);
+}
+.pick svg {
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+  transition: transform .3s var(--ease);
+}
+.pick.open:not(.pdate) svg {
+  transform: rotate(180deg);
+}
+
+.pop {
+  position: fixed;
+  z-index: 98;   /* над окнами (#bd), под уведомлениями */
+  max-height: min(60vh, 380px);
+  padding: 6px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--sf) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .55);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  opacity: 0;
+  transform: translateY(-6px) scale(.97);
+  transform-origin: top left;
+  transition: opacity .18s ease, transform .3s var(--ease);
+}
+.pop.up {
+  transform: translateY(6px) scale(.97);
+  transform-origin: bottom left;
+}
+.pop.on {
+  opacity: 1;
+  transform: none;
+}
+.psel button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink);
+  border-radius: 9px;
+  transition: background-color .15s ease;
+}
+.psel button:hover,
+.psel button:focus-visible {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  outline: 0;
+}
+.psel button.on {
+  font-weight: 600;
+  color: var(--on);
+  background: var(--ac);
+}
+
+/* Календарь: месяц со стрелками, дни недели, сетка дней, время (для даты со временем) */
+.pcal {
+  width: 296px;
+  max-width: calc(100vw - 16px);
+  max-height: none;
+  padding: 12px;
+}
+.calh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.calh b {
+  font-size: 15px;
+}
+.calh .ic {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+  border-radius: 50%;
+}
+.calh .ic:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.calh [data-mon="-1"] svg {
+  transform: rotate(90deg);
+}
+.calh [data-mon="1"] svg {
+  transform: rotate(-90deg);
+}
+.calw,
+.cald {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.calw span {
+  padding: 4px 0;
+  font-size: 11px;
+  text-align: center;
+  text-transform: capitalize;
+  color: var(--mute);
+}
+.cald button {
+  aspect-ratio: 1;
+  font-size: 13px;
+  color: var(--ink);
+  border-radius: 50%;
+  transition: background-color .15s ease;
+}
+.cald button:hover:not(:disabled),
+.cald button:focus-visible {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  outline: 0;
+}
+.cald button.td {
+  box-shadow: inset 0 0 0 1px var(--ac);
+}
+.cald button.on {
+  font-weight: 700;
+  color: var(--on);
+  background: var(--ac);
+}
+.cald button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+.calt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+}
+.calt span {
+  margin-right: auto;
+}
+.calt input {
+  width: 54px;
+  padding: 7px 6px;
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: 0;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.calt input:focus {
+  border-color: var(--ac);
+}
+.calt input::-webkit-inner-spin-button,
+.calt input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.calf {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.calf .btn {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+/* Поле пароля с «глазком» справа (field и A.pwt в script.js) */
+.pwf {
+  position: relative;
+  display: grid;
+}
+.pwf input {
+  padding-right: 46px;   /* текст не заезжает под кнопку */
+}
+.pwf input::-ms-reveal {
+  display: none;   /* свой «глазок» Edge — был бы второй */
+}
+.pwt {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--mute);
+  border-radius: 8px;
+  transform: translateY(-50%);
+  transition: color .2s, background .2s;
+}
+.pwt:hover,
+.pwt:focus-visible {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.pwt[aria-pressed="true"] {
+  color: var(--ac);   /* символы видны — значок в цвет акцента */
+}
+.pwt svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+/* Поле выбора файла и узкая вертикальная кнопка справа от него («Убрать аватар») */
+.fldr {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.fldr .fp {
+  flex: 1;
+  min-width: 0;
+}
+.rmv {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 64px;
+  margin-top: 2px;   /* как у .fp — чтобы края совпадали */
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 14px;
+  transition: color .2s, background .2s, border-color .2s, transform .15s;
+}
+.rmv svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.rmv:hover {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+}
+.rmv:active {
+  transform: scale(.95);
+}
+.fld small {
+  font-size: 12px;
+  opacity: .8;
+}
+.fld textarea:focus {
+  border-color: var(--ac);
+}
+
+/* Раскрывающееся поле формы: высота анимируется через grid-template-rows 0fr → 1fr.
+   Поле стоит в одной ячейке с предыдущим, а отступ между ними — внутри сворачиваемой
+   части, поэтому свёрнутое поле не оставляет лишнего промежутка. */
+.rv {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows .35s cubic-bezier(.2, .8, .2, 1), opacity .25s;
+}
+.rv > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.rv .fld {
+  margin-top: 12px;
+}
+/* Мягкое красное предупреждение (про VPN под полем пароля) */
+.vpn {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--like);
+  background: color-mix(in srgb, var(--like) 10%, transparent);
+  border-radius: 12px;
+}
+.rv.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fld .fp input[type=file] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Затемнение под модальным окном. Анимация появления — только при открытии (класс opening). */
+#bd {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 9, 20, .42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: opacity .4s ease, visibility 0s, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease;
+  animation: none;
+}
+/* Окно выше экрана (низкое окно браузера, телефон боком) прокручивается внутри, а не уходит
+   за край, где до кнопок не добраться; длинные слова и ссылки переносятся, а не растягивают окно вбок */
+#bd > .m {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--sf) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, .6), inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  transition: transform .4s var(--ease), opacity .3s ease;
+  animation: none;
+}
+/* Форма внутри окна (MODAL_FORM в script.js) — часть окна, а не второе окно: без своего фона
+   и на всю его ширину. Иначе в окне шире обычного (например, «Обратная связь») поле и кнопка
+   остались бы шириной стандартного окна и были бы уже остального содержимого. */
+#bd > .m form.m {
+  width: 100%;
+  background: none;
+  box-shadow: none;
+}
+#bd[hidden] {
+  display: grid !important;
+  opacity: 0;
+  visibility: hidden;
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    opacity .3s ease,
+    visibility 0s linear .3s,
+    backdrop-filter .3s ease,
+    -webkit-backdrop-filter .3s ease;
+  pointer-events: none;
+}
+#bd[hidden] > .m {
+  opacity: 0;
+  transform: translateY(20px) scale(.95);
+  transition: transform .3s ease-in, opacity .25s ease;
+}
+#bd.opening > .m {
+  animation: mIn .6s var(--ease) backwards;
+}
+#bd.opening > .m > * {
+  animation: mKid .6s var(--ease) backwards;
+  animation-delay: calc(.06s + var(--i, 0)*.045s);
+}
+:root[data-eff="light"] #bd {
+  background: rgba(30, 32, 44, .32);
+}
+
+.m {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 26px;
+  background: var(--sf);
+  border-radius: 22px;
+  animation: mp .3s cubic-bezier(.2, 1.2, .4, 1);
+}
+.m h3 {
+  font: 700 20px Unbounded, sans-serif;
+}
+.m h3,
+.m p {
+  overflow-wrap: anywhere;
+}
+
+/* Окно блокировки аккаунта (kickBanned): значок, пояснение, причина и срок отдельными строками */
+.m.banm {
+  width: min(460px, 100%);
+}
+.banic {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b78, #c81e3a);
+  border-radius: 18px;
+  box-shadow: 0 16px 34px -14px #e0304a;
+}
+.banic svg {
+  width: 28px;
+  height: 28px;
+}
+.bani {
+  display: grid;
+  gap: 2px;
+  margin: 14px 0 12px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 14px;
+}
+.bani > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 10px;
+}
+.bani dt {
+  font-size: 13px;
+  color: var(--mute);
+}
+.bani dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.m.banm .hint {
+  padding: 0 2px;
+}
+.m.banm > .btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Окно «Горячие клавиши»: группы карточками в две колонки (на телефоне — в одну),
+   в строке описание слева, клавиши справа; строки подсвечиваются при наведении. */
+.m.mk {
+  width: min(760px, 100%);
+}
+.hkn {
+  margin: -6px 0 14px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.hkgs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.hkg {
+  padding: 12px 10px 8px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 18px;
+}
+.hkg h4 {
+  margin: 0 0 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.hk {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.hk > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  transition: background-color .25s ease;
+}
+.hk > div:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.hk dt {
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.hk dd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.hkor {
+  font-size: 12px;
+  color: var(--mute);
+}
+@media (max-width: 640px) {
+  .hkgs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 9px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-bottom-width: 2px;
+  border-radius: 8px;
+}
+.m .skel {
+  padding: 12px 0;
+}
+.m textarea,
+.fld textarea {
+  min-height: 70px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  outline: 0;
+  resize: vertical;
+}
+.m.wide {
+  width: min(560px, 100%);
+}
+
+/* Политика конфиденциальности (privacyModal): длинный текст читается спокойно */
+.pvtext {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pvtext p,
+.pvlist {
+  margin: 0;
+}
+.pvlist {
+  display: grid;
+  gap: 6px;
+  padding-left: 1.2em;
+}
+.pvl {
+  text-align: center;
+}
+.pvl a,
+.hint a[data-a="privacy"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Содержимое окна появляется по очереди, сверху вниз. */
+.m > :nth-child(1) {
+  --i: 0;
+}
+.m > :nth-child(2) {
+  --i: 1;
+}
+.m > :nth-child(3) {
+  --i: 2;
+}
+.m > :nth-child(4) {
+  --i: 3;
+}
+.m > :nth-child(5) {
+  --i: 4;
+}
+.m > :nth-child(6) {
+  --i: 5;
+}
+.m > :nth-child(7) {
+  --i: 6;
+}
+.m > :nth-child(8) {
+  --i: 7;
+}
+
+/* Уведомления внизу экрана; исчезают через 3 с (toast в script.js). */
+#toasts {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 100;
+  display: grid;
+  gap: 8px;
+}
+#toasts .t {
+  animation: ti .45s var(--ease), to .35s ease 2.6s forwards;
+}
+
+.t {
+  padding: 12px 18px;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .5);
+  animation: ti .3s, to .3s 2.6s forwards;
+}
+:root[data-eff="light"] .t {
+  color: #fff;
+  background: var(--ink);
+}
+
+.tinfo {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.tinfo dt {
+  color: var(--mute);
+}
+.tinfo dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Поле кода из письма: крупные разреженные цифры по центру */
+.fld input.otp {
+  padding: 12px;
+  font: 700 26px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .45em;
+  text-align: center;
+  text-indent: .45em;   /* компенсирует разрядку после последней цифры */
+}
+.fld input.otp::placeholder {
+  color: color-mix(in srgb, var(--mute) 45%, transparent);
+}
+
+/* --- Окна с кодом из письма (MAIL_STEPS в script.js): запрос кода, ввод кода, «код не пришёл» ---
+   Свой «почтовый» малиновый вместо цвета обложки: главная кнопка, рамка поля в фокусе, адрес почты. */
+.m.mailm .btn.p {
+  color: #fff;
+  background: var(--mail);
+  box-shadow: 0 10px 22px -12px var(--mail);
+}
+.m.mailm .btn.p:hover {
+  background: color-mix(in srgb, var(--mail) 86%, #fff);
+}
+.m.mailm .fld input:focus,
+.m.mailm .fld textarea:focus {
+  border-color: var(--mail);
+}
+.m.mailm .hint b {
+  color: var(--mail-ink);
+}
+
+/* Подсказка про VPN под вводом кода (codeTrouble): малиновая карточка, значок в малиновом круге */
+.vpn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--mail) 24%, transparent), color-mix(in srgb, var(--mail) 8%, transparent));
+  border: 1px solid color-mix(in srgb, var(--mail) 42%, transparent);
+  border-radius: 14px;
+}
+.vpn svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 8px;
+  fill: #fff;
+  background: var(--mail);
+  border-radius: 50%;
+  box-shadow: 0 6px 14px -6px var(--mail);
+}
+.vpn b {
+  color: var(--mail-ink);
+}
+
+/* «Код не пришёл? Написать модератору» — кнопка в малиновом оттенке, заметнее обычной серой */
+.btn.cdhelp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--mail-ink);
+  background: color-mix(in srgb, var(--mail) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mail) 38%, transparent);
+}
+.btn.cdhelp:hover {
+  background: color-mix(in srgb, var(--mail) 24%, transparent);
+}
+.btn.cdhelp svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* «Сообщение отправлено»: значок в малиновом круге с мягким свечением */
+.cdsent {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: #fff;
+  background: var(--mail);
+  border-radius: 50%;
+  box-shadow: 0 10px 26px -10px var(--mail);
+}
+.cdsent svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+.mhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mhead .mini-cv {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+.mhead b {
+  font: 600 17px Onest, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.mact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.nt {
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  border-radius: 12px;
+}
+.nt p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Обложка на весь экран
+   ========================================================================== */
+
+/* Картинка «вырастает» из обложки, на которую нажали, и возвращается в неё (zoomIn/zoomOut). */
+#lb {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 3vmin;
+  background: rgba(6, 7, 12, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition: background .5s ease, backdrop-filter .5s ease, -webkit-backdrop-filter .5s ease;
+  cursor: zoom-out;
+}
+#lb.on {
+  background: rgba(6, 7, 12, .88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/* Размер (по пропорциям картинки), обрезку clip-path и перенос transform задаёт zoomIn в script.js. */
+#lb img {
+  max-width: none;
+  object-fit: cover;
+  transition: transform .65s var(--ease), clip-path .65s var(--ease), opacity .3s ease;
+  will-change: transform, clip-path;
+}
+/* Рамка, из которой достали картинку: пока та открыта, на её месте пустое гнездо */
+.cv.im.lbsrc[data-p],
+.cv.im.lbsrc,
+.cv.lbsrc.zm:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 13%, transparent), inset 0 14px 28px -12px rgba(0, 0, 0, .5);
+  transform: none;
+}
+.cv.lbsrc::after {
+  opacity: 0;
+}
+#lb.on .lbx {
+  opacity: 1;
+  transform: none;
+}
+
+.lbx {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity .4s ease .15s, transform .5s var(--ease) .15s, background .25s;
+}
+.lbx:hover {
+  background: rgba(255, 255, 255, .28);
+}
+
+/* ==========================================================================
+   Панель модератора
+   ========================================================================== */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin: 22px 0;
+  padding: 4px;
+  overflow-x: auto;
+  background: var(--sf);
+  border-radius: 999px;
+  scrollbar-width: none;
+}
+/* Выбранная вкладка не жирнее остальных: жирный текст шире, и при переключении соседние вкладки
+   сдвигались бы на несколько пикселей (выделяют её цвет и подложка) */
+.tabs button {
+  flex: none;
+  padding: 8px 18px;
+  white-space: nowrap;
+  color: var(--mute);
+  border-radius: 999px;
+  transition: color .2s, background-color .2s;
+}
+.tabs .on {
+  color: var(--on);
+  background: var(--ac);
+  text-shadow: 0 0 .45px currentColor;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+form.f {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  background: var(--sf);
+  border-radius: 16px;
+}
+form.f h3 {
+  font: 500 15px Unbounded, sans-serif;
+}
+
+.mini-cv {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: var(--img, none) center/cover no-repeat, linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 8px;
+}
+
+.mlist {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Строка списка: слева — кто или что, по центру — статус, справа — действия. */
+.mr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--sf);
+  border-radius: 16px;
+}
+.mr .av {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+/* Автор на странице плейлиста: маленький аватар перед именем, по нажатию — страница автора */
+.pauth {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+  color: inherit;
+}
+.pauth .av {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+a.pauth span {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+a.pauth:hover span {
+  text-decoration-color: currentColor;
+}
+a.pauth:hover .av {
+  transform: scale(1.08);
+}
+.mr .mini-cv {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.mrl {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mrl.g {
+  flex: 1 1 240px;
+}
+
+.mrb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  border-radius: 12px;
+}
+.mrb:hover b,
+.mrn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mrt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mrt b,
+.mrt .mrn {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+.mrt small {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+
+.mrs {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 300px;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.mra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.mra .btn {
+  padding: 8px 14px;
+  font-size: 14px;
+  background-clip: padding-box;
+}
+.mra .btn.g {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.mra .btn:disabled {
+  opacity: .4;
+  cursor: default;
+}
+:root[data-eff="light"] .mra .btn.g {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+/* Свёрнутая причина блокировки или скрытия; полный текст и даты — в .mrd. */
+.bsum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 10px 4px 4px;
+  text-align: left;
+  border-radius: 999px;
+  transition: background .2s;
+}
+.bsum:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.bsum .bs-r {
+  min-width: 0;
+  max-width: 24ch;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bsum .bs-d {
+  flex: none;
+  font-size: 13px;
+  color: var(--mute);
+}
+.bsum::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--mute);
+  border-bottom: 2px solid var(--mute);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .25s;
+}
+.bsum[aria-expanded=true]::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.mrd {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mrd:not([hidden]) {
+  animation: xin .4s cubic-bezier(.22, 1, .36, 1);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.kv dt {
+  color: var(--mute);
+}
+.kv dd {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.msb {
+  max-width: 420px;
+  margin: 16px 0 4px;
+}
+
+.msub {
+  margin-top: 18px;
+}
+
+/* форма добавления — на всю ширину колонки, вровень с проверкой аудио и списком под ней */
+.mform {
+  margin-top: 10px;
+}
+.mform form.f {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+}
+.mform form.f > h3,
+.mform form.f > button {
+  grid-column: 1/-1;
+}
+.mform form.f > .cnote,
+.cnote {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 0;
+}
+
+/* Цвет альбома в форме правки: палитра, подпись «По обложке / Свой цвет» и кнопка возврата */
+.clr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.fld .clr input[type=color] {
+  flex: none;
+  width: 52px;
+  height: 36px;
+  padding: 3px;
+  cursor: pointer;
+}
+.clr input[type=color]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.clr input[type=color]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 7px;
+}
+.clr input[type=color]::-moz-color-swatch {
+  border: 0;
+  border-radius: 7px;
+}
+.clr .btn {
+  margin-left: auto;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+/* Комбобокс — выпадающий список с поиском (исполнитель, альбом). Тот же список подсказок —
+   у поля «При участии» (.fti): там можно вписать и имя не из каталога. */
+.cb,
+.fti {
+  position: relative;
+}
+.cb .cbi,
+.fti input {
+  width: 100%;
+}
+
+.cbl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  max-height: 220px;
+  padding: 4px;
+  overflow: auto;
+  background: var(--bg0);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .5);
+  transition: opacity .2s ease, transform .3s var(--ease), visibility 0s;
+}
+.cbl button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink);
+  border-radius: 8px;
+}
+.cbl button small {
+  max-width: 45%;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.cbl button.on,
+.cbl button:hover {
+  background: color-mix(in srgb, var(--ac) 22%, transparent);
+}
+.cbl[hidden] {
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity .14s ease, transform .18s ease, visibility 0s linear .18s;
+  pointer-events: none;
+}
+:root[data-eff="light"] .cbl {
+  background: #fff;
+}
+
+.cbe {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* Разделы контента: справа вертикально, на узком экране — строкой сверху. */
+.mlay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  align-items: start;
+  gap: 28px;
+  margin-top: 18px;
+}
+
+.mmain {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.mvert {
+  position: sticky;
+  top: 96px;
+  flex-direction: column;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 6px;
+  overflow: visible;
+  background: var(--sf);
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.mvert button {
+  width: 100%;
+  padding: 11px 18px;
+  text-align: left;
+  background: transparent;
+}
+.mvert button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.mvert button.on {
+  color: var(--on);
+  background: var(--ac);
+}
+
+/* Подложка выбранной вкладки (tabsAfter в script.js): общая для ряда и перетекает между вкладками,
+   как в навигации шапки. Сама вкладка тогда прозрачна — цвет даёт подложка под ней. */
+.tabs.hasind,
+.seg.hasind {
+  position: relative;
+}
+.hasind > button {
+  position: relative;
+  z-index: 1;
+}
+.hasind > button.on {
+  background: transparent;
+}
+/* Сама подложка — три части (левый полукруг, середина, правый полукруг), которые двигаются только
+   через transform: такую анимацию браузер ведёт в отдельном потоке, и она не замирает, пока строится
+   тяжёлая вкладка; а края не растягиваются, когда подложка меняет ширину (см. tabParts в script.js) */
+.tind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.tind > b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: var(--h);
+  background: var(--ac);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.tind > b:first-child {
+  width: var(--r);
+  border-radius: var(--r) 0 0 var(--r);
+}
+.tind > b:nth-child(2) {
+  width: 1px;
+}
+.tind > b:last-child {
+  width: var(--r);
+  border-radius: 0 var(--r) var(--r) 0;
+}
+
+/* Вкладки панели модератора — со значками */
+.mtabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mtabs button svg {
+  width: 17px;
+  height: 17px;
+  opacity: .85;
+}
+.mtabs button.on svg {
+  opacity: 1;
+}
+
+/* Переключение вкладки на том же экране. Заголовок, ряды вкладок и всё, что не изменилось (.keep —
+   пояснение, строка подвкладок, поле поиска; см. markKeptBlocks в script.js), стоят на месте. Новое
+   содержимое коротко проявляется целиком: без сдвига и без каскада по строкам — строки, карточки
+   и плитки появляются вместе со своим блоком. */
+#mn.tabsw > .v {
+  animation: none;
+}
+#mn.tabsw > .v > :not(h1, .tabs, .stabs, .mlay, .sbody, .keep),
+#mn.tabsw .mlay > :not(.mmain, .keep),
+#mn.tabsw :is(.mmain, .sbody) > :not(.keep) {
+  animation: swapin .22s ease-out;
+}
+#mn.tabsw :is(.grid > *, .bento > *, .mixes > *, ul > li:not(.flash)) {
+  animation: none;
+}
+
+@keyframes swapin {
+  from { opacity: 0; }
+}
+
+/* Проверка аудиофайлов (раздел «Треки»). */
+.achk {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 26px 0 6px;
+  padding: 16px 18px;
+  background: var(--sf);
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.achk > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.achk small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.achk button[disabled] {
+  opacity: .6;
+  cursor: default;
+}
+
+#achr {
+  grid-column: 1/-1;
+}
+#achr:empty {
+  display: none;
+}
+
+.achh {
+  margin: 4px 0 8px;
+  font-weight: 600;
+}
+
+.achl {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.achl li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--red) 9%, transparent);
+  border-radius: 12px;
+}
+.achl small {
+  color: var(--mute);
+}
+.achl code {
+  font-size: 11px;
+  word-break: break-all;
+  color: var(--mute);
+}
+
+@media (max-width: 820px) {
+  .mlay {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .mmain {
+    grid-row: 2;
+  }
+
+  /* разделы каталога — строкой, как остальные ряды вкладок: общая дорожка и подложка */
+  .mvert {
+    position: relative;
+    top: auto;   /* липкость (sticky, top) — только у вертикальной колонки на широком экране */
+    flex-direction: row;
+    grid-column: 1;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 0 6px;
+    padding: 4px;
+    overflow-x: auto;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  .mvert button {
+    width: auto;
+    padding: 8px 18px;
+    background: transparent;
+  }
+}
+
+@media (max-width: 640px) {
+  .mrs {
+    flex-basis: 100%;
+  }
+
+  .mra {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .mform form.f {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Выбор файла
+   ========================================================================== */
+
+/* Поле выбора файла: сам input прозрачный и лежит поверх плашки, поэтому файл можно перетащить. */
+.fp {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  font-weight: 400;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: border-color .2s, background .2s;
+}
+.fp:hover,
+.fp.drag,
+.fp:focus-within {
+  background: color-mix(in srgb, var(--ac) 10%, transparent);
+  border-color: var(--ac);
+}
+.fp.has {
+  border-style: solid;
+}
+.fp.img .fpi svg {
+  display: none;
+}
+
+.fpi {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--on);
+  background: var(--ac) center/cover no-repeat;
+  border-radius: 11px;
+}
+.fpi svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fpt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.fpt b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fpt small {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.fpx {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 50%;
+}
+.fpx:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.fpx[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   Анимации
+   ========================================================================== */
+
+@keyframes vin {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes spin {
+  to { rotate: 360deg; }
+}
+
+@keyframes eq {
+  to { height: 16px; }
+}
+
+@keyframes beat {
+  40% { transform: scale(1.5); }
+}
+
+@keyframes mp {
+  from { opacity: 0; transform: scale(.9) translateY(20px); }
+}
+
+@keyframes ti {
+  from { opacity: 0; transform: translateX(30px); }
+}
+
+@keyframes to {
+  to { opacity: 0; transform: translateX(30px); }
+}
+
+@keyframes drift {
+  to { transform: translate(5%, 4%) scale(1.12); }
+}
+
+@keyframes vz {
+  from { height: 12%; }
+  to { height: var(--h); }
+}
+
+@keyframes pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent); }
+  to { box-shadow: 0 0 0 44px transparent; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+}
+
+@keyframes fsin {
+  from { clip-path: circle(0 at var(--ox, 50%) var(--oy, 100%)); }
+  to { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 100%)); }
+}
+@keyframes fscontent {
+  from { opacity: 0; transform: translateY(30px) scale(.94); filter: blur(8px); }
+}
+@keyframes fscontentout {
+  to { opacity: 0; transform: translateY(16px) scale(.96); filter: blur(6px); }
+}
+
+@keyframes rise2 {
+  from { opacity: 0; transform: translateY(26px); }
+}
+
+@keyframes fsout {
+  from { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 100%)); }
+  to { clip-path: circle(0 at var(--ox, 50%) var(--oy, 100%)); }
+}
+
+@keyframes rise3 {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+@keyframes rise4 {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+@keyframes trflash {
+  0%, 35% { background: color-mix(in srgb, var(--am) 30%, transparent); }
+  100% { background: transparent; }
+}
+
+@keyframes xin {
+  from { opacity: 0; transform: translateY(-14px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes xout {
+  to { opacity: 0; transform: translateY(-12px) scale(.97); }
+}
+
+@keyframes mtx {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mIn {
+  from { opacity: 0; transform: translateY(36px) scale(.92); }
+}
+
+@keyframes mKid {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* Красное сердечко поверх акцентных цветов обложки: лайкнутый трек в списках, плеере на главной
+   и нижней панели (#ph), а также лайк исполнителя, альбома и плейлиста на их страницах (.plk,
+   без заливки фона). В полноэкранном плеере сердечко остаётся в цвете альбома.
+   Стоит в конце файла, чтобы перекрыть правила плеера. */
+.lk[data-like].on,
+.lk[data-like].on:hover,
+.ic.plk.on,
+.ic.plk.on:hover,
+:root #player #ph.on,
+:root #player #ph.on:hover {
+  color: var(--like);
+}
+/* Круглые кнопки рядом с «Слушать» на страницах исполнителя, альбома и плейлиста (сердце, радио, «⋯»):
+   без фона — только значок; при наведении — лёгкая полупрозрачная подложка.
+   Стоит в конце файла: перекрывает общие правила .ic.mn:hover и .ic.lk:hover (там подложки нет). */
+.head .row .ic {
+  background: transparent;
+}
+.head .row .ic:hover,
+.head .row .ic:focus-visible {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* В полноэкранном — тот же акцентный цвет, что у кнопки «Играть» и имени исполнителя
+   (--ac подстраивается под тему и не бывает слишком тёмным). */
+#fs .lk[data-like].on {
+  color: var(--ac);
+}
+
+/* ==========================================================================
+   Перетаскивание строк: строка едет за курсором, остальные расступаются
+   ========================================================================== */
+
+[data-sort] > [data-sort-i] {
+  user-select: none;
+}
+body.sorting,
+body.sorting * {
+  cursor: grabbing !important;
+}
+[data-sort] > .shift {
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+[data-sort] > .lift {
+  position: relative;
+  z-index: 5;
+  background: var(--sf);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .55), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  transition: box-shadow .2s, scale .2s;
+  scale: 1.02;
+}
+body.sorting [data-sort] > [data-sort-i]:hover {
+  transform: none;   /* обычный «сдвиг при наведении» не мешает расчёту */
+}
+
+/* ==========================================================================
+   Вкладка «Очередь»: слева плеер, справа узкая колонка очереди
+   ========================================================================== */
+
+body.on-queue #player {
+  display: none;
+}
+body.on-queue .shell {
+  max-width: none;   /* вкладка — на всю ширину окна */
+}
+#mn .qpage {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);   /* очередь занимает всё место до плеера */
+  gap: 40px;
+  align-items: start;
+}
+/* Появление и скрытие вкладки — зеркальные: при закрытии плеер уезжает влево, очередь — вправо
+   (с разгоном), при открытии они так же въезжают обратно (с торможением). Общий подъём экранов
+   (.v → vin) здесь не нужен — он сбивал бы зеркальность. */
+#mn .qpage {
+  animation: none;
+}
+.qpage .qside {
+  animation: qfromL .22s cubic-bezier(0, 0, .6, 1) backwards;
+}
+.qpage .qmain {
+  animation: qfromR .22s cubic-bezier(0, 0, .6, 1) backwards;
+}
+
+/* Мягкий упор плеера в низ колонки (см. watchQueueSide в script.js). Метка .qend стоит в самом
+   низу колонки; её путь через окно — шкала view-timeline. Упор происходит, когда низ колонки
+   поднимается до низа прилипшего плеера: метка прошла --qs от низа окна (считает script.js).
+   С этой точки и ещё --qz px прокрутки (до 260, но не дальше конца страницы) плеер сперва продолжает
+   стоять на месте (уходит на 22 px ниже своего упора — скорость в точке упора та же), затем плавно догоняет.
+   Где нет animation-timeline (старые браузеры) и при «меньше движения» — обычный упор. */
+.qpage {
+  position: relative;
+  timeline-scope: --qend;
+}
+.qend {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  view-timeline: --qend block;
+}
+@keyframes qland {
+  0% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(.12, .43, .4, 1);   /* наклон в начале = скорости прокрутки */
+  }
+  30% {
+    translate: 0 22px;
+    animation-timing-function: cubic-bezier(.45, 0, .3, 1);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
+    .qpage .qside.qland {
+      animation: qfromL .22s cubic-bezier(0, 0, .6, 1) backwards, qland linear both;
+      animation-timeline: auto, --qend;
+      animation-range: normal, cover var(--qs) cover calc(var(--qs) + var(--qz));
+    }
+  }
+}
+.qpage.leave .qside {
+  animation: qtoL .22s cubic-bezier(.4, 0, 1, 1) forwards;
+}
+.qpage.leave .qmain {
+  animation: qtoR .22s cubic-bezier(.4, 0, 1, 1) forwards;
+}
+
+/* Плеер: обложка, под ней подписи; управление выезжает из-под подписей, как во весь экран */
+.qside {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  justify-items: start;
+  width: 100%;
+}
+.qcv {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, var(--a), var(--b));
+  border-radius: 24px;
+  box-shadow: 0 40px 80px -34px var(--a);
+  cursor: pointer;
+}
+.qcv.im {
+  background: var(--img) center/cover no-repeat, linear-gradient(135deg, var(--a), var(--b));
+}
+.qcv.swap {
+  animation: qswap .5s var(--ease);
+}
+.qinfo {
+  width: 100%;
+  min-width: 0;
+  padding: 20px 0 8px;
+}
+.qside:hover .qinfo .fsctl {
+  grid-template-rows: 1fr;
+}
+.qside:hover .qinfo .fsin > * {
+  transform: none;
+}
+.qinfo .bt {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 2.6vw, 40px);
+}
+.qinfo .art2 {
+  font-size: 17px;
+  color: var(--mute);
+}
+.qinfo .cA {
+  animation: rise3 .55s cubic-bezier(.2, .8, .2, 1);
+}
+.qinfo .cB {
+  animation: rise4 .55s cubic-bezier(.2, .8, .2, 1);
+}
+/* Громкость выезжает вверх: та же «таблетка», что на главной, только вертикальная.
+   Подложка растёт от значка вверх, ползунок — внутри неё. */
+.qinfo .svol.vup {
+  position: relative;
+  isolation: isolate;
+}
+.qinfo .svol.vup:hover,
+.qinfo .svol.vup:has(:focus-visible) {
+  background: none;
+  box-shadow: none;
+}
+.qinfo .svol.vup .vi {
+  position: relative;
+  z-index: 1;
+}
+.qinfo .svol.vup .vsl {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--vh, rgba(255, 255, 255, .12));
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  opacity: 0;
+  transition: height .5s cubic-bezier(.2, .8, .2, 1), opacity .3s;
+}
+:root[data-eff="light"] .qinfo .svol.vup .vsl {
+  box-shadow: inset 0 0 0 1px rgba(20, 22, 30, .1);
+}
+.qinfo .svol.vup:hover .vsl,
+.qinfo .svol.vup:has(:focus-visible) .vsl {
+  width: 100%;
+  height: 170px;
+  opacity: 1;
+}
+.qinfo .svol.vup .vsl input,
+.qinfo .svol.vup:hover .vsl input,
+.qinfo .svol.vup:has(:focus-visible) .vsl input {
+  width: auto;
+  height: 118px;
+  margin: 12px auto 0;
+  writing-mode: vertical-lr;
+  direction: rtl;   /* громче — вверху */
+  accent-color: var(--ac);
+}
+/* Ползунок громкости выходит выше панели — после раскрытия панель его не обрезает */
+.qinfo .fsin {
+  transition: clip-path 0s;
+}
+.qside:hover .qinfo .fsin,
+.qinfo:has(:focus-visible) .fsin {
+  clip-path: inset(-220px -30px -140px -30px);
+  transition: clip-path 0s .9s;
+}
+.qinfo .sctl {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+/* Очередь */
+.qhead {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.qhead > div {
+  flex: 1;
+  min-width: 0;
+}
+.qhead h1 {
+  margin: 0;
+}
+.qhead small {
+  font-size: 13px;
+  color: var(--mute);
+}
+.qclose {
+  color: var(--ink);
+}
+.qlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qr {
+  display: grid;
+  grid-template-columns: 28px 40px minmax(0, 1fr) auto 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background .25s, opacity .3s;
+}
+.qr:hover,
+.qr.on {
+  background: var(--sf);
+}
+.qr.on b {
+  color: var(--tx);
+}
+.qr.past {
+  opacity: .55;
+}
+.qr.past:hover {
+  opacity: 1;
+}
+.qr .nm b,
+.qr .nm small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qr.on .eq {
+  display: flex;
+}
+.qr.on .num em {
+  display: none;
+}
+.playing .qr.on .eq s {
+  animation: eq .8s ease-in-out infinite alternate;
+}
+#mn .qlist > li {
+  animation: none;   /* общая каскадная анимация списков не должна повторяться при перестановках */
+}
+#mn .qlist > li.qin {
+  animation: rise .45s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--k, 0)*35ms);
+}
+.qr.qout {
+  opacity: 0;
+  transform: translateX(24px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+}
+.qx {
+  color: var(--mute);
+  opacity: 0;
+}
+.qr:hover .qx,
+.qx:focus-visible {
+  opacity: 1;
+}
+.qr.on .qx {
+  visibility: hidden;   /* играющий трек из очереди не убирается */
+}
+[data-a=queue].on:not(.qclose) {
+  color: var(--tx);
+}
+
+/* Под очередью: «Дальше — похожие треки» (или название радио), переключатель автопродолжения
+   и ближайшие треки продолжения — чуть приглушены: в очередь они встанут, когда она кончится */
+.qauto {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.qah {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 8px 10px;
+}
+.qah > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.qah b {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qah small {
+  font-size: 13px;
+  color: var(--mute);
+}
+.qnext .qr {
+  opacity: .7;
+}
+.qnext .qr:hover {
+  opacity: 1;
+}
+#mn .qnext > li {
+  animation: rise .45s cubic-bezier(.2, .8, .2, 1) backwards;   /* продолжение подобрано — строки появляются */
+}
+
+/* Переключатель «вкл/выкл»: дорожка с бегунком; включённый — в акцентном цвете */
+.tgl {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 999px;
+  transition: background .25s;
+}
+.tgl i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: var(--mute);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+  transition: transform .3s var(--ease), background .25s;
+}
+.tgl.on {
+  background: var(--ac);
+}
+.tgl.on i {
+  background: var(--on);
+  transform: translateX(18px);
+}
+
+@keyframes qfromL {
+  from { opacity: 0; transform: translateX(-28px); }
+}
+@keyframes qfromR {
+  from { opacity: 0; transform: translateX(28px); }
+}
+@keyframes qtoL {
+  to { opacity: 0; transform: translateX(-28px); }
+}
+@keyframes qtoR {
+  to { opacity: 0; transform: translateX(28px); }
+}
+@keyframes qswap {
+  from { opacity: .4; transform: scale(.97); }
+}
+@media (max-width: 1000px) {
+  #mn .qpage {
+    grid-template-columns: 1fr;
+  }
+  .qside {
+    position: static;
+    max-width: 440px;
+  }
+  .qcv {
+    width: min(100%, 260px);
+  }
+}
+
+
+/* ==========================================================================
+   Обратная связь: значок «!» у логотипа, окно «Идея / Проблема / Добавить музыку»,
+   раздел в панели модератора
+   ========================================================================== */
+
+.fbb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  font: 800 12px/1 Onest, sans-serif;
+  color: var(--mute);
+  background: none;
+  border: 2px solid currentColor;   /* полый кружок: только контур и знак */
+  border-radius: 50%;
+  opacity: .75;
+  transition: opacity .2s, transform .25s cubic-bezier(.2, 1.4, .4, 1);
+}
+.fbb:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+/* Цвет окна задаёт выбранная карточка */
+.fbw {
+  --fb: var(--fb-idea);
+  display: grid;
+  gap: 12px;
+}
+.fbw[data-kind="bug"] {
+  --fb: var(--fb-bug);
+}
+.fbw[data-kind="request"] {
+  --fb: var(--fb-request);
+}
+#bd > .m.fbm {
+  width: min(500px, 100%);
+}
+.fbsw {
+  display: flex;
+  gap: 10px;
+}
+.fbt {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 69px;   /* значок + отступы: сжатая карточка не обрезает значок даже на узком экране */
+  padding: 12px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  transition: flex-grow .55s cubic-bezier(.2, .9, .2, 1), background .35s, border-color .35s, color .35s;
+}
+/* Карточек три: выбранная забирает почти всю ширину, остальные — чуть шире значка */
+.fbt[aria-pressed="true"] {
+  flex-grow: 4;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--fb) 16%, transparent);
+  border-color: color-mix(in srgb, var(--fb) 55%, transparent);
+}
+.fbt:not([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.fbi {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 14px;
+  transition: background .35s, transform .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+.fbi svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.fbt[aria-pressed="true"] .fbi {
+  color: #1a1408;
+  background: var(--fb);
+  transform: rotate(-8deg) scale(1.06);
+}
+.fbtx {
+  display: grid;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fbtx b {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.fbtx small {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  color: var(--mute);
+}
+/* Невыбранная карточка сжимается до значка */
+.fbt:not([aria-pressed="true"]) .fbtx {
+  opacity: 0;
+  transition: opacity .2s;
+}
+.fbt[aria-pressed="true"] .fbtx {
+  opacity: 1;
+  transition: opacity .35s .15s;
+}
+/* Узкий экран: трём карточкам в строку не хватает места на подпись, поэтому они
+   становятся равными столбиками — значок сверху, название под ним. Пояснение к типу
+   и так есть в подсказке под карточками (.fbh). */
+@media (max-width: 520px) {
+  .fbt,
+  .fbt[aria-pressed="true"] {
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 6px;
+  }
+  .fbt .fbtx,
+  .fbt:not([aria-pressed="true"]) .fbtx {
+    opacity: 1;
+    text-align: center;
+    white-space: normal;
+  }
+  .fbtx b {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .fbtx small {
+    display: none;
+  }
+}
+.fbh {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.fbw textarea:focus {
+  border-color: var(--fb);
+}
+.fbw .fbsend {
+  color: #1a1408;
+  background: var(--fb);
+  transition: background .35s, transform .15s, opacity .2s;
+}
+.fbw .fbsend:disabled {
+  opacity: .45;
+}
+.fbcd {
+  margin: 0;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--mute);
+}
+
+/* Благодарность: значок «выпрыгивает», вокруг расходится волна */
+.fbdone {
+  justify-items: center;
+  text-align: center;
+}
+.fbburst {
+  position: relative;
+  margin: 8px 0 4px;
+}
+.fbburst::before,
+.fbburst::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--fb);
+  border-radius: 24px;
+  opacity: 0;
+  animation: fbwave 1.4s ease-out .25s;
+}
+.fbburst::after {
+  animation-delay: .5s;
+}
+.fbburst .fbi {
+  width: 72px;
+  height: 72px;
+  color: #1a1408;
+  background: var(--fb);
+  border-radius: 22px;
+  box-shadow: 0 18px 40px -16px var(--fb);
+  animation: fbpop .7s cubic-bezier(.2, 1.5, .4, 1);
+}
+.fbburst .fbi svg {
+  width: 36px;
+  height: 36px;
+}
+.fbdone .btn {
+  min-width: 160px;
+  margin-top: 6px;
+  color: #1a1408;
+  background: var(--fb);   /* в цвет значка */
+}
+.fbb[hidden] {
+  display: none;
+}
+@keyframes fbpop {
+  from { opacity: 0; transform: scale(.3) rotate(-30deg); }
+}
+@keyframes fbwave {
+  from { opacity: .7; transform: scale(.9); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+/* Панель модератора */
+.tabs .cnt {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--like);
+  border-radius: 999px;
+}
+.seg.fbseg {
+  width: min(360px, 100%);
+  margin: 16px 0 4px;
+}
+.seg.fbseg span {
+  margin-left: 4px;
+  opacity: .7;
+}
+/* Метки типов: фон — цвет типа (--fk), текст — контрастный к нему (--fk-on) */
+.fbi-idea {
+  --fk: var(--fb-idea);
+  --fk-on: #1a1408;
+}
+.fbi-bug {
+  --fk: var(--fb-bug);
+  --fk-on: #fff;
+}
+.fbi-request {
+  --fk: var(--fb-request);
+  --fk-on: #1a1408;
+}
+.fbi-code {
+  --fk: var(--fb-code);
+  --fk-on: #fff;
+}
+.tag:is(.fbi-idea, .fbi-bug, .fbi-request, .fbi-code) {
+  color: var(--fk-on);
+  background: var(--fk);
+}
+[data-fb].out {
+  opacity: 0;
+  transform: translateX(30px);
+  transition: opacity .25s, transform .25s;
+}
+.fbq {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-left: 3px solid var(--ac);
+  border-radius: 8px;
+}
+
+
+/* ==========================================================================
+   Персональное приветствие — насмешливая сценка «A > B» (showGreeting / playGreeting в script.js).
+   Здесь — финальная раскладка: её видно, когда анимации выключены, и в неё же приходит анимация.
+   Движение по времени задаёт скрипт (GREET_T), частицы рисует canvas .gfx. Постоянные мелочи —
+   блик, дыхание свечения, ухмылка «>», спиннер — CSS-анимации отдельных свойств (scale, rotate,
+   background-position): скрипт двигает transform, и они ему не мешают.
+   Слои: арена (сияние, прожектор) → текст → canvas с искорками и «ха-ха».
+   ========================================================================== */
+
+#bd > .m.greetm {
+  overflow: hidden;   /* частицы и вылеты за край — без прокрутки окна */
+}
+#bd.opening > .m.greetm > * {
+  animation: none;   /* у сценки своё появление содержимого */
+}
+.greet {
+  --claude: #d97757;
+  --rival: #4d6bfe;
+  --gold: #ffcf5c;
+  --bubble: color-mix(in srgb, var(--ink) 9%, var(--sf));
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding-top: 46px;   /* место для пузыря над соперником */
+  text-align: center;
+}
+.greet:not(.versus) {
+  padding-top: 16px;
+}
+
+/* Арена: тёплое сияние победителя, гаснущее синее — соперника, прожектор сверху */
+.garena {
+  position: absolute;
+  inset: -26px;   /* на все поля окна */
+  overflow: hidden;
+  pointer-events: none;
+}
+.gaura {
+  position: absolute;
+  top: 55%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+}
+.gaura.l {
+  left: 22%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--claude) 70%, transparent), transparent 65%);
+  opacity: .55;
+  transform: translate(-50%, -50%) scale(1.25);
+  animation: gbreath 3.2s ease-in-out 1.6s infinite;
+}
+.gaura.r {
+  left: 78%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rival) 70%, transparent), transparent 65%);
+  opacity: .1;
+  transform: translate(-50%, -50%) scale(.5);
+}
+.greet:not(.versus) .gaura.l {
+  left: 50%;
+}
+.greet:not(.versus) .gaura.r {
+  display: none;
+}
+.gspot {
+  position: absolute;
+  top: 0;
+  left: 30%;   /* точное место над победителем ставит скрипт */
+  width: 150px;
+  height: 80%;
+  background: linear-gradient(to bottom, rgba(255, 243, 230, .5), color-mix(in srgb, var(--claude) 16%, transparent) 60%, transparent);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  filter: blur(3px);
+  transform: translateX(-50%);
+  transform-origin: top center;
+}
+:root[data-eff="light"] .gspot {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--claude) 35%, transparent), transparent);
+}
+
+.gfx {
+  position: absolute;
+  top: -26px;
+  left: -26px;
+  z-index: 3;   /* частицы — поверх текста */
+  width: calc(100% + 52px);
+  height: calc(100% + 52px);
+  pointer-events: none;
+}
+
+/* Имена. Селектор с .greet — сильнее общего .m h3 (шрифт 20px у заголовков окон) */
+.greet .gstage {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: clamp(20px, 6.4vw, 27px);   /* длинные имена дополнительно ужимает fitGreeting */
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.gf {
+  position: relative;
+  display: inline-block;
+}
+.gl b {
+  position: relative;
+  color: var(--claude);
+  text-shadow: 0 0 22px color-mix(in srgb, var(--claude) 55%, transparent);
+  animation: gpulse 2.4s ease-in-out 1.6s infinite;
+}
+/* Блик: копия имени поверх, видна только светлой полосой градиента, которая пробегает по буквам */
+.gl b::after {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%) 105% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: gsheen 4.5s ease-in-out .8s infinite;
+}
+.gvs {
+  display: inline-block;
+  margin: 0 .38em;
+  color: var(--gold);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--gold) 60%, transparent);
+  animation: gsmirk 3.6s ease-in-out 3s infinite;   /* время от времени ехидно покачивается */
+}
+/* Соперник: сник, накренился и выцвел. Фильтр — на имени, а не на всём блоке:
+   иначе выцвел бы и пузырь */
+.gr {
+  transform: translateY(3px) rotate(5deg) scale(.86);
+  transform-origin: left center;
+}
+.gr b {
+  display: inline-block;   /* обрезка clip-path при «наборе» — по прямоугольнику имени */
+  color: var(--rival);
+  opacity: .8;
+  filter: grayscale(.75) brightness(.85);
+}
+.gcaret {
+  position: absolute;
+  top: .14em;
+  left: 0;
+  width: 2px;
+  height: 1em;
+  background: var(--rival);
+  border-radius: 1px;
+  visibility: hidden;   /* виден только пока имя «печатается» */
+  animation: gblink .9s steps(1) infinite;
+}
+
+/* Пузырь «Сервер занят…» с вечным спиннером */
+.gbub {
+  position: absolute;
+  right: -.4em;
+  bottom: calc(100% + .5em);
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding: .4em .75em;
+  font: 600 .5em/1.2 Onest, sans-serif;
+  color: var(--ink);
+  background: var(--bubble);
+  border-radius: .9em;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .55);
+  transform-origin: 85% 100%;   /* вырастает из хвостика */
+}
+.gbub::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 1.5em;
+  border: .5em solid transparent;
+  border-top-color: var(--bubble);
+  border-bottom: 0;
+}
+.gspin {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid color-mix(in srgb, var(--mute) 35%, transparent);
+  border-top-color: var(--rival);
+  border-radius: 50%;
+  animation: gspin .8s linear infinite;
+}
+
+.greet > .btn {
+  position: relative;
+  z-index: 2;
+  min-width: 160px;
+  margin-top: 4px;
+}
+
+@keyframes gbreath {
+  50% { scale: 1.12; }
+}
+@keyframes gpulse {
+  50% { text-shadow: 0 0 34px color-mix(in srgb, var(--claude) 90%, transparent), 0 0 4px #ffe0cc; }
+}
+/* Блик пробегает слева направо за первую треть цикла, остальное время — пауза */
+@keyframes gsheen {
+  0% { background-position: 105% 0; }
+  30%, 100% { background-position: -5% 0; }
+}
+@keyframes gsmirk {
+  0%, 80%, 100% { rotate: 0deg; scale: 1; }
+  85% { rotate: -14deg; scale: 1.15; }
+  90% { rotate: 10deg; }
+  95% { rotate: -5deg; }
+}
+@keyframes gblink {
+  50% { opacity: 0; }
+}
+@keyframes gspin {
+  to { rotate: 1turn; }
+}
+
+
+/* ==========================================================================
+   Оформление: переключатели темы и языка
+   Оба живут в окне настроек и в окне «Тема и язык» для гостя (lookBlock в script.js).
+   ========================================================================== */
+
+.look {
+  display: grid;
+  gap: 14px;
+}
+/* «Сохранить» в настройках — отдельно от переключателей над ним */
+.msave {
+  margin-top: 14px;
+}
+/* Раздел «Аккаунт» в настройках: строки-кнопки, каждая открывает своё окно */
+.acts {
+  display: grid;
+  gap: 6px;
+}
+.act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: 12px;
+  transition: background .2s, transform .15s;
+}
+.act:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.act:active {
+  transform: scale(.98);
+}
+.act span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.act b {
+  font-weight: 600;
+}
+.act small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+/* Шеврон «откроется окно» */
+.act::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--mute);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.act.bad b {
+  color: var(--red);
+}
+
+/* Окно «Скрыто из рекомендаций»: строки на фоне окна выделены лёгкой подложкой */
+.dlw {
+  display: grid;
+  gap: 10px;
+}
+.dlist {
+  margin: 0;
+}
+.dlist .mr {
+  flex-wrap: nowrap;   /* «Вернуть» всегда в строке: длинное название сокращается многоточием */
+  padding: 8px 10px 8px 12px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.dlist .mrl {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dlist .mra {
+  flex: none;
+}
+
+/* Заголовок второй части окна настроек */
+.msec {
+  margin-top: 4px;
+  padding-top: 16px;
+  font: 500 15px Unbounded, sans-serif;
+  border-top: 1px solid var(--line);
+}
+
+/* --- Тема -------------------------------------------------------------
+   Как .seg, только в каждом пункте значок над подписью. Ползунок — отдельный
+   элемент: он едет к выбранному пункту (--i — номер пункта) и везёт свой значок,
+   который перекатывается и меняет форму: солнце с лучами → наполовину закрашенный
+   круг → месяц со звёздами. У остальных пунктов значки неподвижные и приглушённые;
+   значки стоят по центру пункта, поэтому не зависят от длины подписи. */
+.sky {
+  --i: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  container-type: inline-size;
+  background: var(--bg);
+  border-radius: 16px;
+}
+.sky[data-pos="auto"] {
+  --i: 1;
+}
+.sky[data-pos="dark"] {
+  --i: 2;
+}
+.sky-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  color: var(--on);
+  background: var(--ac);
+  border-radius: 12px;
+  translate: calc(var(--i) * 100%) 0;
+  transition: translate .55s var(--ease), background .3s ease;
+}
+.sky button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 6px 8px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--mute);
+  border-radius: 12px;
+  outline: 0;
+  transition: color .3s ease;
+}
+.sky button:hover {
+  color: var(--ink);
+}
+.sky button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--on);
+}
+.sky button:focus-visible {
+  box-shadow: 0 0 0 2px var(--ac);
+}
+
+/* Неподвижные значки пунктов; у выбранного вместо него — значок ползунка */
+.sky button::before {
+  content: "";
+  box-sizing: border-box;   /* у псевдоэлементов свой box-sizing — без этого рамка меняла бы высоту */
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: .7;
+  transition: opacity .2s ease;
+}
+.sky [data-id="light"]::before {
+  background: currentColor;
+}
+.sky [data-id="auto"]::before {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.sky [data-id="dark"]::before {
+  border: 0;
+  background: radial-gradient(circle at 72% 30%, transparent 0 46%, currentColor 48%);
+}
+.sky button[aria-pressed="true"]::before {
+  opacity: 0;
+}
+
+/* Значок на ползунке стоит ровно там, где у пункта неподвижный значок */
+.sky-orb {
+  position: absolute;
+  left: calc(50% - 5.5px);
+  top: 9px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) no-repeat left / 100% 100%;
+  rotate: calc(var(--i) * 180deg);
+  transition: rotate .55s var(--ease), background-size .45s ease;
+}
+.sky[data-pos="auto"] .sky-orb {
+  background-size: 50% 100%;
+}
+/* лучи солнца */
+.sky-orb::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(currentColor 0 16deg, transparent 16deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 62%, #000 64%);
+  mask: radial-gradient(circle, transparent 0 62%, #000 64%);
+  transition: opacity .3s ease, scale .45s var(--ease);
+}
+.sky[data-pos="auto"] .sky-orb::before,
+.sky[data-pos="dark"] .sky-orb::before {
+  opacity: 0;
+  scale: .4;
+}
+/* «тень», которая вырезает из круга месяц: цвет ползунка */
+.sky-orb::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: -3.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ac);
+  scale: 0;
+  transition: scale .45s var(--ease) .1s;
+}
+.sky[data-pos="dark"] .sky-orb::after {
+  scale: 1;
+}
+/* две звёздочки у месяца */
+.sky-stars {
+  position: absolute;
+  left: calc(50% + 10px);
+  top: 6px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: -3px 11px 0 -.3px currentColor;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.sky[data-pos="dark"] .sky-stars {
+  opacity: .85;
+  transition-delay: .4s;
+  animation: skyTwinkle 2.4s ease-in-out .9s infinite alternate;
+}
+@keyframes skyTwinkle {
+  to { opacity: .3; }
+}
+
+/* На узком окне подписи мельче */
+@container (max-width: 300px) {
+  .sky button {
+    font-size: 11.5px;
+  }
+}
+
+/* --- Язык -------------------------------------------------------------
+   Мини-плейлист из двух строк в духе строк треков: у играющей (.on) — фон
+   поверхности и эквалайзер вместо номера, у другой при наведении — «плей».
+   .load — выбранная строка «загружается»: внизу пробегает полоска прогресса
+   (длительность — LANG_SWITCH_MS в script.js). */
+.lp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  container-type: inline-size;
+  background: var(--bg);
+  border-radius: 16px;
+}
+.lp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px 8px 8px;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 12px;
+  outline: 0;
+  transition: background .3s ease, box-shadow .3s ease;
+}
+.lp-row:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg));
+}
+.lp-row.on {
+  background: var(--sf);
+  box-shadow: 0 1px 4px -1px rgba(0, 0, 0, .18);
+}
+.lp-row:focus-visible {
+  box-shadow: 0 0 0 2px var(--ac);
+}
+.lp.busy .lp-row {
+  cursor: progress;
+}
+
+/* Значок слева: номер, «плей» при наведении или эквалайзер у играющей строки */
+.lp-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.lp-ico > * {
+  grid-area: 1 / 1;
+  transition: opacity .2s ease, scale .2s ease;
+}
+.lp-n {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lp-ico svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  opacity: 0;
+  scale: .6;
+}
+.lp-row:not(.on):hover .lp-n {
+  opacity: 0;
+}
+.lp-row:not(.on):hover .lp-ico svg {
+  opacity: 1;
+  scale: 1;
+  color: var(--ink);
+}
+.lp-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  opacity: 0;
+}
+.lp-eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--ac);
+  transform-origin: bottom;
+  scale: 1 .3;
+}
+.lp-row.on .lp-ico {
+  background: color-mix(in srgb, var(--ac) 16%, transparent);
+}
+.lp-row.on .lp-n,
+.lp-row.on .lp-ico svg {
+  opacity: 0;
+}
+.lp-row.on .lp-eq {
+  opacity: 1;
+}
+.lp-row.on .lp-eq i {
+  animation: lpLevel .9s ease-in-out infinite alternate;
+}
+.lp-eq i:nth-child(2) {
+  animation-delay: -.45s !important;
+  animation-duration: .7s !important;
+}
+.lp-eq i:nth-child(3) {
+  animation-delay: -.2s !important;
+  animation-duration: 1.1s !important;
+}
+@keyframes lpLevel {
+  0% { scale: 1 .3; }
+  50% { scale: 1 1; }
+  100% { scale: 1 .55; }
+}
+
+.lp-txt {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.lp-txt b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.lp-txt small {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.lp-row.on .lp-txt small {
+  color: var(--tx);
+}
+
+/* полоска «загрузки» выбранного языка */
+.lp-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ac);
+  transform-origin: left;
+  scale: 0 1;
+}
+.lp-row.load .lp-bar {
+  scale: 1 1;
+  transition: scale .65s cubic-bezier(.4, 0, .2, 1);
+}
+@container (max-width: 300px) {
+  .lp-row {
+    gap: 8px;
+    padding: 6px 8px 6px 6px;
+  }
+  .lp-ico {
+    width: 24px;
+    height: 24px;
+  }
+  .lp-txt b {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky[data-pos="dark"] .sky-stars {
+    animation: none;
+  }
+  .lp-eq i {
+    animation: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   Панель модератора: статистика
+   Карточки — поверхности --sf, как формы панели; данные — одним цветом акцента
+   (у графиков по одному ряду, поэтому легенда не нужна), подписи — цветами текста.
+   ========================================================================== */
+
+/* Фон карточек: в тёмной теме — поверхность, в светлой страница панели и так белая,
+   поэтому карточки чуть темнее её */
+.v {
+  --scard: color-mix(in srgb, var(--ink) 4%, var(--sf));
+}
+:root[data-eff="dark"] .v {
+  --scard: var(--sf);
+}
+
+.shead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.seg.sper {
+  width: max-content;
+  background: var(--scard);
+}
+.seg.sper button {
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+
+/* --- Разделы: заголовок с пояснением, между разделами — воздух и тонкая линия --- */
+.ssec {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.shead + .sbody > .ssec:first-child {
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Отчёт за другой период ещё грузится: прежний остаётся на месте приглушённым, а когда новый пришёл —
+   разделы плавно возвращают яркость (см. statsBody). Страница не схлопывается и не прыгает. */
+.sbody.busy {
+  pointer-events: none;
+}
+.sbody.busy > .ssec {
+  animation: sdim .25s ease-out forwards;
+}
+.sbody.undim > .ssec {
+  animation: sundim .35s ease-out;
+}
+
+@keyframes sdim {
+  to { opacity: .45; }
+}
+
+@keyframes sundim {
+  from { opacity: .45; }
+}
+.ssec > .ssh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+}
+.ssec > .ssh h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.ssec > .ssh small {
+  font-size: 13px;
+  color: var(--mute);
+}
+.ssec > .scard:first-of-type,
+.ssec > .sgrid > .scard {
+  margin-top: 0;
+}
+.ssec > .stiles + .scard {
+  margin-top: 12px;
+}
+
+/* --- Плитки показателей: в ряд сколько поместится (5 прослушиваний, 3 о сообществе) --- */
+.stiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+/* подпись сверху, число и изменение — внизу: в ряду числа стоят на одной линии,
+   даже если подпись соседа заняла две строки */
+.stile {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--scard);
+  border-radius: 16px;
+}
+.stile small {
+  font-size: 13px;
+  color: var(--mute);
+}
+.stile b {
+  font: 600 24px/1.15 Unbounded, sans-serif;
+  overflow-wrap: anywhere;
+}
+.stile p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.stile[data-tip] {
+  cursor: help;
+}
+/* Изменение к прошлому периоду: цвет только у стрелки, число — цветом текста */
+.sdl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 999px;
+}
+.sdl i {
+  font-size: 9px;
+  font-style: normal;
+}
+.sdl.up i {
+  color: #2f9e6a;
+}
+.sdl.down i {
+  color: var(--red);
+}
+.snote {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* --- Карточки --- */
+.scard {
+  min-width: 0;
+  margin-top: 10px;
+  padding: 18px;
+  background: var(--scard);
+  border-radius: 16px;
+}
+.scard h2 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.scard .empty {
+  margin: 0;
+}
+.sgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* --- Прослушивания по дням --- */
+.schart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  height: 200px;
+}
+/* шкала: три значения (максимум, середина, ноль) по высоте области столбиков */
+.saxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 22px;
+  font-size: 11px;
+  text-align: right;
+  color: var(--mute);
+}
+.saxis span {
+  line-height: 0;
+}
+.sbars {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 calc((100% - 22px) / 2) / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 calc(100% - 22px) / 100% 1px no-repeat;
+}
+.sbar {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding-bottom: 22px;
+  cursor: default;
+}
+/* столбик: скругление 4px сверху, у нуля — плоский низ */
+.sbar i {
+  min-height: 1px;
+  background: var(--ac);
+  border-radius: 4px 4px 0 0;
+  transition: filter .15s ease, opacity .15s ease;
+}
+.sbars:hover .sbar i {
+  opacity: .55;
+}
+.sbars .sbar:hover i {
+  opacity: 1;
+  filter: brightness(1.1);
+}
+.sbar span {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--mute);
+  translate: -50% 0;
+}
+.sbar:first-child span {
+  left: 0;
+  translate: none;
+}
+.sbar:last-child span {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+
+/* --- Когда слушают: 7 строк × 24 часа --- */
+.sheat {
+  display: grid;
+  grid-template-columns: auto repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.sheat i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ac) calc(var(--v) * 100%), color-mix(in srgb, var(--ink) 6%, transparent));
+}
+.sheat i:hover {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shd {
+  padding-right: 6px;
+  font-size: 11px;
+  color: var(--mute);
+}
+.sheat > span:not(.shd) {
+  grid-row: 8;
+  font-size: 11px;
+  color: var(--mute);
+}
+.slegend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--mute);
+}
+.slegend i {
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 15%, color-mix(in srgb, var(--ink) 6%, transparent)), var(--ac));
+}
+
+/* --- Жанры --- */
+.sgen {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sgen li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) 1fr 3em;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.sgen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sgen i {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.sgen b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ac);
+}
+.sgen em {
+  font-style: normal;
+  text-align: right;
+  color: var(--mute);
+}
+
+/* --- Топы --- */
+.stop {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stop button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  border-radius: 10px;
+  transition: background .2s ease;
+}
+.stop button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.stop em {
+  width: 1.2em;
+  font-style: normal;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--mute);
+}
+.sth {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center;
+}
+.stop .sth {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+}
+.stx,
+.snum {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stx {
+  flex: 1;
+}
+.stx b,
+.stx small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stx b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.stx small,
+.snum small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.snum {
+  text-align: right;
+}
+.snum b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Состояние сайта --- */
+/* «Состояние сайта»: каждая группа — своя карточка, строки разделены тонкими линиями */
+.stotals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.sgrp {
+  min-width: 0;
+  padding: 16px 18px 10px;
+  background: var(--scard);
+  border-radius: 16px;
+}
+.sgrp h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sfacts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.sfacts li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.sfacts li,
+.sfacts button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  color: var(--mute);
+}
+.sfacts b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* число, которое требует внимания, — ссылка на нужную вкладку */
+.sfacts li.warn {
+  padding: 0;
+}
+/* Обратная связь — в цветах своих типов, как метки во вкладке «Обратная связь»: точка у подписи
+   и число того же цвета, когда сообщения ждут модератора */
+.sfacts .fk span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: var(--fk);
+  border-radius: 50%;
+  vertical-align: .08em;
+}
+.sfacts .warn.fk b {
+  color: var(--fk-on);
+  background: var(--fk);
+}
+.sfacts .warn button {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 8px;
+  text-align: left;
+  border-radius: 8px;
+  transition: background .2s ease;
+}
+.sfacts .warn button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.sfacts .warn b {
+  padding: 0 8px;
+  color: var(--on);
+  background: var(--ac);
+  border-radius: 999px;
+}
+
+/* --- Подсказка при наведении --- */
+#stt {
+  position: fixed;
+  z-index: 120;
+  max-width: 260px;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+  color: var(--ink);
+  background: var(--sf);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+/* первая строка подсказки — заголовок (дата, жанр, ячейка) */
+#stt::first-line {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .stiles,
+  .stotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .stile b {
+    font-size: 20px;
+  }
+  .schart {
+    height: 170px;
+  }
+  .sheat {
+    gap: 2px;
+  }
+  .stotals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* ==========================================================================
+   Телефоны и сенсорные экраны
+   Стоит в конце файла: правила здесь уточняют общие при той же специфичности.
+   • (hover: none) and (pointer: coarse) — палец вместо мыши: без «залипших» подсветок,
+     поля ввода 16px (иначе iOS увеличивает страницу при фокусе), без громкости и горячих клавиш.
+   • max-width: 640px — телефон: навигация внизу, над ней компактный плеер, меню и окна —
+     нижние листы, плеер на весь экран с постоянными кнопками.
+   ========================================================================== */
+
+/* Меню и выпадающий профиль: панель .mbox на компьютере не влияет на вёрстку */
+.mbox {
+  display: contents;
+}
+
+/* Кнопка «Свернуть» в плеере на весь экран: на компьютере появляется вместе с управлением */
+.fsclose {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+  background: var(--sf);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity .3s ease, background .2s;
+}
+#fs.ui .fsclose,
+.fsclose:focus-visible {
+  opacity: 1;
+}
+.fsclose:hover {
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.fsclose svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Настоящий полноэкранный режим браузера на компьютере (#fs.native, см. script.js): выход у браузера
+   свой — Esc и крестик сверху, поэтому «Свернуть» не нужна; кнопку очереди здесь тоже не показываем.
+   На телефоне обе остаются: там это главный плеер, и очередь открывается из него */
+@media (hover: hover) {
+  #fs.native .fsclose,
+  #fs.native .sctl .qb {
+    display: none;
+  }
+}
+
+/* --- Сенсорные экраны (телефоны и планшеты) --- */
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a,
+  [data-a],
+  .tr,
+  .card {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 16px — порог, ниже которого Safari на iPhone увеличивает страницу при фокусе на поле */
+  input:not([type=range]):not([type=checkbox]):not([type=file]),
+  textarea,
+  select,
+  #sq,
+  .m textarea,
+  .fld textarea {
+    font-size: 16px;
+  }
+
+  /* Громкость — кнопками телефона (на iPhone страница её и не может менять), клавиатуры нет */
+  .vbox,
+  .svol,
+  [data-a=keys] {
+    display: none !important;
+  }
+
+  /* Что на компьютере появлялось при наведении, на сенсорном экране видно сразу */
+  .qx {
+    opacity: 1;
+  }
+  .fsclose {
+    opacity: 1;
+  }
+
+  /* Долгое нажатие на строке — перетаскивание, а не системное меню «Скопировать» */
+  [data-sort] > [data-sort-i] {
+    -webkit-touch-callout: none;
+  }
+
+  /* Маленькие кнопки — с увеличенной зоной нажатия */
+  .fbb {
+    position: relative;
+  }
+  .fbb::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+  .more {
+    min-height: 40px;
+    padding-block: 10px;
+  }
+  /* Ссылки внутри текста (исполнитель в шапке альбома, сайты исполнителя) — зона нажатия
+     шире видимой надписи, вёрстка строки не меняется */
+  .head .lead a,
+  .head .tag a {
+    position: relative;
+  }
+  .head .lead a::after,
+  .head .tag a::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
+  /* У названий в списках модератора есть обрезка «…», поэтому не псевдоэлемент, а отступы */
+  .mrt .mrn {
+    margin-block: -7px;
+    padding-block: 7px;
+  }
+  .bsum {
+    min-height: 40px;
+  }
+  .sfacts .warn button {
+    padding-block: 10px;
+  }
+}
+
+/* --- Телефон: проигрыватель на главной в одну колонку --- */
+@media (max-width: 640px) {
+  #np .bt {
+    justify-content: center;   /* .bt — flex: без этого название уезжает влево от центра */
+  }
+  #np .sctl {
+    justify-content: center;
+  }
+  #np .hint {
+    margin-inline: auto;
+  }
+  .alb2 {
+    text-align: center;
+  }
+  .alb2 span {
+    justify-content: center;
+  }
+}
+
+/* --- Узкое окно компьютера (есть мышь): ползунок громкости проигрывателя выезжает вверх, как в очереди,
+   а не вбок — иначе раскрытая «таблетка» сдвигала бы соседние кнопки --- */
+@media (max-width: 820px) and (hover: hover) {
+  #np .info .sctl .svol {
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+    width: 50px;
+    height: 50px;
+    margin: 0;
+    justify-content: center;
+  }
+  #np .info .sctl .svol:hover,
+  #np .info .sctl .svol:has(:focus-visible) {
+    background: none;
+    box-shadow: none;
+  }
+  #np .info .sctl .svol .vi {
+    position: relative;
+    z-index: 1;
+  }
+  #np .info .sctl .svol .vsl {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--sf);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    opacity: 0;
+    transition: height .5s cubic-bezier(.2, .8, .2, 1), opacity .3s;
+  }
+  #np .info .sctl .svol:hover .vsl,
+  #np .info .sctl .svol:has(:focus-visible) .vsl {
+    height: 180px;
+    opacity: 1;
+  }
+  #np .info .sctl .svol .vsl input,
+  #np .info .sctl .svol:hover .vsl input,
+  #np .info .sctl .svol:has(:focus-visible) .vsl input {
+    width: auto;
+    height: 118px;
+    margin: 12px auto 0;
+    opacity: 1;
+    writing-mode: vertical-lr;
+    direction: rtl;   /* громче — вверху */
+  }
+}
+
+/* --- Телефонная ширина с мышью: громкость — пятой кнопкой второй строки, ряды по пять кнопок без сдвига --- */
+@media (max-width: 640px) and (hover: hover) {
+  #np .info .sctl [data-a=shuf] { grid-area: 2 / 1 / 3 / 3; }
+  #np .info .sctl .qb { grid-area: 2 / 3 / 3 / 5; }
+  #np .info .sctl [data-a=fs] { grid-area: 2 / 5 / 3 / 7; }
+  #np .info .sctl [data-a=rpt] { grid-area: 2 / 7 / 3 / 9; }
+  #np .info .sctl .svol { grid-area: 2 / 9 / 3 / 11; }
+}
+
+/* --- Телефон --- */
+@media (max-width: 640px) {
+  :root {
+    --tabbar: 62px;   /* высота нижней навигации */
+    --dock: calc(var(--tabbar) + 8px + env(safe-area-inset-bottom, 0px));   /* от низа экрана до верха навигации */
+  }
+
+  /* Шапка — одной строкой: логотип и «!» слева, аккаунт справа. Навигация уезжает вниз. */
+  #top {
+    z-index: 30;   /* выше нижней панели плеера: внутри шапки живут нижняя навигация и лист профиля */
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: -14px;
+    padding: 8px 14px 22px;
+    /* сплошной фон под строкой шапки, растворяется только ниже неё —
+       прокрученный текст не просвечивает сквозь логотип */
+    background: linear-gradient(to bottom, var(--bg) 0 62%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent);
+  }
+  .brand {
+    margin-block: -9px;
+    padding-block: 9px;   /* зона нажатия 44px при той же высоте строки */
+    font-size: 18px;
+  }
+  .brand .mark {
+    width: 26px;
+    height: 26px;
+  }
+  #hd {
+    margin-left: auto;
+  }
+  #hd .btn {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
+  /* гостю — только «Войти»: регистрация открывается из окна входа */
+  #hd .btn[data-a=reg] {
+    display: none;
+  }
+  #top::after {
+    display: none;
+  }
+
+  /* Нижняя навигация: значки с подписями, подложка .ind — под выбранным пунктом */
+  #top #sd {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    order: 0;
+    flex-basis: auto;
+    width: auto;
+    max-width: none;
+    height: var(--tabbar);
+    margin: 0;
+    padding: 5px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--sf) 80%, transparent);
+    border-radius: 22px;
+    box-shadow: 0 0 0 1px var(--line), 0 14px 34px -14px rgba(0, 0, 0, .7);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  #sd .n,
+  #sd .n.on {
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 6px 2px 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.1;
+    border-radius: 17px;
+  }
+  #sd .n span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #sd .n svg {
+    width: 21px;
+    height: 21px;
+  }
+  #sd .ind {
+    top: 5px;
+    bottom: 5px;
+    border-radius: 17px;
+  }
+
+  /* Контент не уходит под нижнюю навигацию и плеер */
+  .shell {
+    padding: 4px 10px calc(var(--dock) + 92px);
+  }
+  #mn {
+    padding: 22px 16px;
+    border-radius: 24px;
+  }
+  #mn.flat {
+    padding: 0 4px;
+  }
+
+  /* Компактная панель плеера над навигацией: обложка, название, «нравится», пауза, следующий.
+     Нажатие на обложку или название открывает плеер на весь экран (там — всё управление). */
+  #player {
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--dock) + 8px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    width: auto;
+    height: 64px;
+    padding: 8px 8px 10px 10px;
+    border-radius: 20px;
+    translate: none;
+  }
+  #player .now {
+    gap: 8px;
+  }
+  #player .alb {
+    width: 44px;
+    height: 44px;
+    margin-right: 6px;
+  }
+  #player .alb-cv {
+    border-radius: 9px;
+  }
+  #player .alb-rec {
+    top: 3px;
+    left: 12px;
+    width: 38px;
+    height: 38px;
+  }
+  /* Подписи занимают всю свободную ширину и высоту панели: куда ни нажми рядом с названием —
+     откроется плеер на весь экран («нравится» при этом прижимается к кнопкам справа) */
+  #player .now > span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-self: stretch;
+    justify-content: center;
+  }
+  #player .now b,
+  #player .now small {
+    width: 100%;
+  }
+  #player .now b {
+    padding-top: 4px;
+    font-size: 14px;
+  }
+  #player .now small {
+    padding-bottom: 4px;
+    font-size: 12px;
+  }
+  #player #pm,
+  #player .btns .tg,
+  #player .btns [data-a=prev] {
+    display: none;
+  }
+  #player .btns {
+    gap: 2px;
+  }
+  #player .btns button {
+    width: 42px;
+    height: 42px;
+  }
+  #player .bar {
+    left: 16px;
+    right: 16px;
+    bottom: 4px;
+  }
+  #player .trk {
+    height: 3px;
+    pointer-events: none;   /* перемотка — в плеере на весь экран: тонкая полоса здесь только показывает ход */
+  }
+
+  /* Уведомления — над плеером, по центру, а не поверх шапки */
+  #toasts {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: calc(var(--dock) + 84px);
+    justify-items: center;
+  }
+  #toasts .t {
+    max-width: 100%;
+    padding: 11px 16px;
+    font-size: 14px;
+    text-align: center;
+  }
+  /* Пока открыт нижний лист (меню, профиль, окно), уведомления — сверху, чтобы не закрывать его кнопки */
+  body:has(#menu:not([hidden])) #toasts,
+  body:has(.drop:not([hidden])) #toasts,
+  body:has(#bd:not([hidden])) #toasts,
+  body:has(#fs:not([hidden])) #toasts {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+
+  /* Меню трека и профиль — нижние листы поверх затемнения; нажатие на затемнение закрывает */
+  #menu,
+  .drop {
+    position: fixed;
+    inset: 0 !important;
+    z-index: 90;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: none;
+    padding: 12px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    background: rgba(6, 7, 12, .45);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transform: none;
+    transition: opacity .25s ease, visibility 0s;
+  }
+  #menu[hidden],
+  .drop[hidden] {
+    opacity: 0;
+    visibility: hidden;
+    transform: none;
+    transition: opacity .2s ease, visibility 0s linear .2s;
+  }
+  #menu .mbox,
+  .drop .mbox {
+    display: block;
+    max-height: 72dvh;
+    padding: 6px 8px 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: color-mix(in srgb, var(--sf) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+    border-radius: 24px;
+    box-shadow: 0 -10px 40px -16px rgba(0, 0, 0, .6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+    transition: transform .4s var(--ease);
+  }
+  #menu[hidden] .mbox,
+  .drop[hidden] .mbox {
+    transform: translateY(48px);
+  }
+  /* «ручка» листа */
+  #menu .mbox::before,
+  .drop .mbox::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 4px auto 8px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 2px;
+  }
+  #menu button,
+  .drop button {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 16px;
+    border-radius: 14px;
+  }
+  #menu .mh {
+    padding: 10px 14px 4px;
+    font-size: 13px;
+  }
+
+  /* Всплывающие окна — тоже нижние листы: выезжают снизу, прокручиваются внутри */
+  #bd {
+    place-items: end stretch;
+    padding: 0;
+  }
+  #bd > .m {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px));
+    padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px 26px 0 0;
+    overscroll-behavior: contain;
+  }
+  #bd > .m::before {
+    content: "";
+    justify-self: center;
+    width: 38px;
+    height: 4px;
+    margin-bottom: 4px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 2px;
+  }
+  #bd.opening > .m {
+    animation: sheetUp .5s var(--ease) backwards;
+  }
+  #bd[hidden] > .m {
+    transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.4, 0, 1, 1), opacity .3s ease;
+  }
+  .m h3 {
+    font-size: 19px;
+  }
+
+  /* Плеер на весь экран: всё управление видно сразу, сверху — «Свернуть» (или свайп вниз) */
+  #fs {
+    place-items: start center;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #fs .fsb2 {
+    gap: 20px;
+    margin-block: auto;   /* по центру экрана; если не влезает — от верха с прокруткой */
+  }
+  .fsc {
+    --w: min(62vw, 300px, 38dvh);
+  }
+  #fs .bt {
+    min-height: 0;
+    font-size: clamp(26px, 8.5vw, 40px);
+  }
+  #fs .art2 {
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+  .fsmeta {
+    font-size: 14px;
+  }
+  .fshint {
+    display: none;
+  }
+  .fsi {
+    padding: 4px 0 0;
+  }
+  .fsi .fsctl,
+  .qinfo .fsctl {
+    grid-template-rows: 1fr;
+  }
+  .fsi .fsin > *,
+  .qinfo .fsin > * {
+    transform: none;
+  }
+  .fsin {
+    clip-path: none;
+  }
+  #fs .pr {
+    max-width: none;
+    margin-top: 14px;
+  }
+  /* Кнопки — в две строки, как в мобильных плеерах:
+     нравится · назад · ПАУЗА · вперёд · меню, под ними — перемешать · очередь · повтор */
+  #fs .sctl,
+  .qinfo .sctl {
+    display: grid;
+    grid-template-columns: repeat(5, 52px);
+    justify-content: center;
+    gap: 6px 10px;
+    margin-top: 10px;
+  }
+  #fs .sctl button,
+  .qinfo .sctl button {
+    width: 52px;
+    height: 52px;
+  }
+  #fs .sctl .pp,
+  .qinfo .sctl .pp {
+    width: 64px;
+    height: 64px;
+    margin: -6px;
+  }
+  #fs .sctl .lk,
+  .qinfo .sctl .lk { grid-area: 1 / 1; }
+  #fs .sctl [data-a=prev],
+  .qinfo .sctl [data-a=prev] { grid-area: 1 / 2; }
+  #fs .sctl .pp,
+  .qinfo .sctl .pp { grid-area: 1 / 3; place-self: center; }
+  #fs .sctl [data-a=next],
+  .qinfo .sctl [data-a=next] { grid-area: 1 / 4; }
+  #fs .sctl .mn,
+  .qinfo .sctl .mn { grid-area: 1 / 5; }
+  #fs .sctl [data-a=shuf],
+  .qinfo .sctl [data-a=shuf] { grid-area: 2 / 2; }
+  #fs .sctl .qb { grid-area: 2 / 3; }
+  #fs .sctl [data-a=rpt],
+  .qinfo .sctl [data-a=rpt] { grid-area: 2 / 4; }
+
+  /* Вкладка «Очередь»: сверху компактный плеер (обложка и подписи рядом), под ним — список */
+  #mn .qpage {
+    gap: 22px;
+  }
+  .qside {
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    max-width: none;
+  }
+  .qcv {
+    grid-row: 1 / span 2;   /* обложка — на высоту названия и исполнителя */
+    width: 76px;
+    border-radius: 14px;
+    box-shadow: 0 16px 30px -18px var(--a);
+  }
+  .qinfo {
+    display: contents;   /* подписи — рядом с обложкой, управление — строкой ниже на всю ширину */
+  }
+  /* Название прижато к низу своей строки, исполнитель — к верху: вместе они по центру обложки */
+  .qinfo .bt {
+    grid-column: 2;
+    align-self: end;
+    margin: 0;
+    font-size: 20px;
+  }
+  .qinfo .art2 {
+    grid-column: 2;
+    align-self: start;
+    margin: 0;
+    font-size: 14px;
+  }
+  .qinfo .fsctl {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+  .qhead {
+    align-items: center;
+  }
+  .qhead h1 {
+    font-size: clamp(22px, 7.4vw, 30px);
+    white-space: nowrap;   /* на узком экране шрифт меньше, а не перенос «Оче-редь» */
+  }
+  .qhead .btn {
+    padding: 9px 13px;
+    font-size: 14px;
+  }
+  .qr {
+    grid-template-columns: 22px 40px minmax(0, 1fr) auto 36px;
+    gap: 10px;
+    padding: 8px 4px 8px 6px;
+  }
+
+  /* Проигрыватель на главной: обложка альбома — компактной плашкой над названием (см. блок
+     «Узкое окно и телефон»), чтобы пластинка, название и кнопки помещались на один экран */
+  #np {
+    gap: 20px;
+    padding: 14px 0 18px;
+  }
+  #np .ihead {
+    gap: 10px;
+  }
+  #np .chips2 {
+    justify-content: center;
+  }
+  #np .bt {
+    min-height: 0;
+    margin: 8px 0 0;
+    font-size: clamp(28px, 8.6vw, 40px);
+  }
+  #np .art {
+    font-size: 17px;
+  }
+  #np .chips2 {
+    margin-top: 4px;
+  }
+  /* полоса — во всю ширину колонки и по центру, как кнопки под ней */
+  #np .pr {
+    width: 100%;
+    max-width: 480px;
+    margin: 10px auto 0;
+  }
+  /* Кнопки — сетка из 10 узких колонок: в первой строке пять кнопок по две колонки,
+     во второй четыре — со сдвигом на одну, поэтому обе строки ровно по центру.
+     нравится · назад · ПАУЗА · вперёд · меню / перемешать · очередь · на весь экран · повтор */
+  #np .sctl {
+    display: grid;
+    grid-template-columns: repeat(10, 26px);
+    justify-content: center;
+    gap: 6px 5px;
+    margin-top: 10px;
+  }
+  #np .sctl > * {
+    justify-self: center;
+  }
+  #np .sctl button {
+    width: 50px;
+    height: 50px;
+  }
+  #np .sctl .pp {
+    width: 64px;
+    height: 64px;
+    margin: -7px;
+  }
+  #np .sctl .pp svg {
+    width: 26px;
+    height: 26px;
+  }
+  #np .sctl .lk { grid-area: 1 / 1 / 2 / 3; }
+  #np .sctl [data-a=prev] { grid-area: 1 / 3 / 2 / 5; }
+  #np .sctl .pp { grid-area: 1 / 5 / 2 / 7; }
+  #np .sctl [data-a=next] { grid-area: 1 / 7 / 2 / 9; }
+  #np .sctl .mn { grid-area: 1 / 9 / 2 / 11; }
+  #np .sctl [data-a=shuf] { grid-area: 2 / 2 / 3 / 4; }
+  #np .sctl .qb { grid-area: 2 / 4 / 3 / 6; }
+  #np .sctl [data-a=fs] { grid-area: 2 / 6 / 3 / 8; }
+  #np .sctl [data-a=rpt] { grid-area: 2 / 8 / 3 / 10; }
+  /* громкость (только с мышью — на узком окне компьютера); в плеере на весь экран — отдельной строкой */
+  #fs .sctl .svol {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  #np .hint {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  /* Шапка страницы альбома, исполнителя и плейлиста: обложка по центру */
+  .head {
+    justify-content: center;
+    gap: 20px;
+  }
+  .head .cv {
+    width: min(220px, 62vw);
+  }
+  .head.big .cv {
+    width: min(260px, 72vw);
+  }
+  .head > div:last-child {
+    flex-basis: 100%;
+  }
+
+  /* Длинное название трека — не больше двух строк */
+  .tr .nm b {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Ряды вкладок прокручиваются вбок — к краю они плавно исчезают */
+  .tabs,
+  .stabs {
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  }
+  .tabs button,
+  .stabs button {
+    scroll-snap-align: start;
+  }
+
+  /* Статистика модератора */
+  .stile b {
+    font-size: 19px;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* --- Телефон, повёрнутый горизонтально: экран низкий, поэтому шапка — одной строкой
+   с навигацией посередине, а плеер на весь экран — в две колонки --- */
+@media (max-height: 500px) and (orientation: landscape) {
+  #top {
+    flex-wrap: nowrap;
+    margin-bottom: -22px;
+    padding-bottom: 28px;
+  }
+  #top #sd {
+    flex: 0 1 520px;
+    order: 0;
+    width: auto;
+    margin: 0 auto;
+  }
+
+  #fs {
+    padding: 14px calc(28px + env(safe-area-inset-right, 0px)) 14px calc(28px + env(safe-area-inset-left, 0px));
+  }
+  #fs .fsb2 {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 32px;
+    margin-block: auto;
+  }
+  #fs .fsc {
+    --w: min(58dvh, 220px);
+    left: 0;
+    margin: 0 calc(var(--w)*.3) 0 0;
+  }
+  #fs .bt {
+    font-size: clamp(22px, 7dvh, 34px);
+  }
+  #fs .art2 {
+    margin-bottom: 2px;
+    font-size: 16px;
+  }
+}

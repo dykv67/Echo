@@ -1,0 +1,140 @@
+@host = http://localhost:5222
+@token = paste-token-from-login-response
+
+### Каталог
+GET {{host}}/api/tracks
+Accept: application/json
+
+###
+GET {{host}}/api/artists
+
+###
+GET {{host}}/api/albums
+
+### Вход (токен из ответа подставьте в @token выше)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "moderator@echo.local", "password": "..." }
+
+### Текущий пользователь (заблокированному — 403: { message, ban: { reason, bannedAt, bannedUntil } };
+### сайт проверяет это раз в 20 с и сразу выходит из аккаунта)
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Выход: токен больше не принимается
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{token}}
+
+### Персональные подборки
+GET {{host}}/api/recommendations?day=2026-10-27&hour=12&tz=180
+Authorization: Bearer {{token}}
+
+### Продолжение очереди: похожие на последние треки (свежий — первым), без недавних
+GET {{host}}/api/recommendations/next?seed=12,11,10&exclude=12,11,10,9&count=15&tz=180
+Authorization: Bearer {{token}}
+
+### Радио по исполнителю
+GET {{host}}/api/recommendations/next?artist=1&count=25&tz=180
+Authorization: Bearer {{token}}
+
+### Приглашённые исполнители трека (модератор): имена по порядку, [] — убрать всех
+PUT {{host}}/api/tracks/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "feats": ["SALUKI", "9mice"] }
+
+### Свой цвет альбома (модератор): "#rrggbb", пустая строка — снова цвет по обложке
+PUT {{host}}/api/albums/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "customColor": "#bfac36" }
+
+### Порядок треков альбома (модератор): весь состав альбома по порядку
+PUT {{host}}/api/albums/1/tracks/order
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "trackIds": [3, 1, 2] }
+
+### Похожие исполнители
+GET {{host}}/api/artists/1/similar?count=6
+
+### Объединить дубликат 7 с исполнителем 1 (модератор): у 1 — всё от 7, исполнитель 7 удаляется
+POST {{host}}/api/artists/7/merge
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "into": 1, "password": "..." }
+
+### История прослушиваний (общая для всех устройств), свежие — первыми
+GET {{host}}/api/history?limit=50
+Authorization: Bearer {{token}}
+
+### Очистить раздел «История» (прослушивания для статистики остаются)
+DELETE {{host}}/api/history
+Authorization: Bearer {{token}}
+
+### «Не рекомендовать»: что скрыто
+GET {{host}}/api/dislikes
+Authorization: Bearer {{token}}
+
+### «Не рекомендовать» трек (DELETE — вернуть в рекомендации)
+PUT {{host}}/api/dislikes/tracks/12
+Authorization: Bearer {{token}}
+
+### «Не рекомендовать» исполнителя (DELETE — вернуть)
+PUT {{host}}/api/dislikes/artists/3
+Authorization: Bearer {{token}}
+
+### Страница пользователя
+GET {{host}}/api/users/2
+
+### Выйти на других устройствах: прежние токены не действуют, в ответе — новый для этого
+POST {{host}}/api/auth/logout-others
+Authorization: Bearer {{token}}
+
+### Код подтверждения не пришёл — обращение к модераторам (без входа; purpose: register | reset, text — необязательно)
+POST {{host}}/api/feedback/code
+Content-Type: application/json
+
+{ "email": "user@example.com", "purpose": "register", "text": "Жду код уже полчаса, в «Спаме» пусто" }
+
+### Обратная связь для модератора: новые сообщения и обращения «код не пришёл» (kind = "code", номер < 0)
+GET {{host}}/api/mod/feedback?status=open
+Authorization: Bearer {{token}}
+
+### Отметить учтённым (отрицательный номер — обращение «код не пришёл»)
+POST {{host}}/api/mod/feedback/-1/resolve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "done": true }
+
+### Удалить свой аккаунт со всеми данными
+DELETE {{host}}/api/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "password": "..." }
+
+### Своя обложка плейлиста: файл с устройства (jpg/png/gif/webp до 5 МБ), только для своего плейлиста
+POST {{host}}/api/playlists/1/cover
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=EchoBoundary
+
+--EchoBoundary
+Content-Disposition: form-data; name="cover"; filename="cover.png"
+Content-Type: image/png
+
+< ./cover.png
+--EchoBoundary--
+
+### Убрать свою обложку плейлиста (снова обложка верхнего трека)
+PUT {{host}}/api/playlists/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "coverUrl": "" }

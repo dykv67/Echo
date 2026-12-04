@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="4.18.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.13" />
+  </ItemGroup>
+
+  <!-- База и загруженные файлы меняются во время работы (прослушивания, лайки, загрузки):
+       dotnet watch не должен принимать это за правку кода и перезапускать приложение. -->
+  <ItemGroup>
+    <Watch Remove="music_app.db*" />
+    <Watch Remove="*.db-wal" />
+    <Watch Remove="*.db-shm" />
+    <Watch Remove="*.db-journal" />
+    <Watch Remove="wwwroot\uploads\**" />
+    <Watch Remove="wwwroot\covers\**" />
+    <Content Update="music_app.db*" CopyToOutputDirectory="Never" Watch="false" />
+    <None Update="music_app.db*" CopyToOutputDirectory="Never" Watch="false" />
+  </ItemGroup>
+
+  <!-- Публикация (dotnet publish). Фронтенд лежит в корне проекта, а не в wwwroot, поэтому
+       по умолчанию в папку публикации не попадает — добавляем явно (отдаёт его Pipeline.MapFrontend).
+       Секреты и база в папку публикации не идут: на сервер их кладут один раз и отдельно
+       (см. README, «Публикация»), а повторная публикация не должна их перезаписать. -->
+  <ItemGroup>
+    <None Remove="index.html;script.js;styles.css;lang-uk.js" />
+    <Content Remove="index.html;script.js;styles.css;lang-uk.js" />
+    <Content Include="index.html;script.js;styles.css;lang-uk.js" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="secrets.json;appsettings.Development.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot\uploads\**" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot\covers\**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+</Project>
