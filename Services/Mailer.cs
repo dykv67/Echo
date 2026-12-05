@@ -4,31 +4,27 @@ using MailKit.Security;
 using MimeKit;
 
 /// <summary>
-/// Отправка писем через SMTP (MailKit). Настройки — секция Smtp в appsettings.json, пароль —
-/// в secrets.json или переменной окружения Smtp__Password (см. README).
-/// Пока SMTP не настроен, в режиме разработки код выводится в консоль сервера — так регистрацию
-/// можно проверять без почтового ящика. На рабочем сервере без SMTP письма не «отправляются»
-/// вовсе: коды подтверждения не должны оседать в логах. Исключение — Smtp:ToConsole = true,
-/// которое владелец включает сам (см. ToConsole).
+/// Отправка писем через SMTP (MailKit). Адрес и пароль отправителя можно хранить в User Secrets
+/// при разработке, в secrets.json или в переменных окружения (см. README).
+/// Для локальных тестов без учётных данных SMTP код можно получить в консоли сервера.
 /// </summary>
 public class Mailer(IConfiguration config, IHostEnvironment env, ILogger<Mailer> log)
 {
-    private string Host => config["Smtp:Host"] ?? "";
+    private string Host => config["Smtp:Host"]?.Trim() ?? "";
     private int Port => int.TryParse(config["Smtp:Port"], out var port) ? port : 587;
-    private string User => config["Smtp:User"] ?? "";
+    private string User => config["Smtp:User"]?.Trim() ?? "";
 
     // Пароль приложения Google показывается группами через пробел — пробелы не нужны
-    private string Password => (config["Smtp:Password"] ?? "").Replace(" ", "");
+    private string Password => (config["Smtp:Password"] ?? "").Trim().Replace(" ", "");
     private string FromName => config["Smtp:FromName"] is { Length: > 0 } name ? name : "Echo";
 
-    public bool IsConfigured => Host.Length > 0 && User.Length > 0 && Password.Length > 0;
-
     /// <summary>
-    /// Smtp:ToConsole = true — письма не отправляются, коды печатаются в консоль сервера, которую видит
-    /// только его владелец. Для случая, когда сеть не пропускает почтовые порты (465/587), а сайт
-    /// показывают знакомым: код им пересылают вручную. Включается только явно, в любом режиме.
+    /// Используется консоль сервера при явном Smtp:ToConsole или при локальном запуске без
+    /// учётных данных SMTP. Частично настроенный SMTP считается ошибкой настройки.
     /// </summary>
-    private bool ToConsole => bool.TryParse(config["Smtp:ToConsole"], out var on) && on;
+    public bool UsesConsole =>
+        (bool.TryParse(config["Smtp:ToConsole"], out var on) && on)
+        || (env.IsDevelopment() && User.Length == 0 && Password.Length == 0);
 
     /// <summary>Письмо с кодом подтверждения. false — отправить не удалось (подробности в логе).</summary>
     public async Task<bool> SendCodeAsync(string to, string code, string purpose, string? username, CancellationToken ct = default)
@@ -37,56 +33,45 @@ public class Mailer(IConfiguration config, IHostEnvironment env, ILogger<Mailer>
             ? ("Восстановление пароля Echo", "Вы запросили смену пароля. Введите этот код на сайте:")
             : ("Код подтверждения Echo", "Чтобы завершить регистрацию, введите этот код на сайте:");
 
-        if (ToConsole)
+        if (UsesConsole)
         {
-            Console.WriteLine($"[Echo] Письмо не отправляется (Smtp:ToConsole). {subject} для {to}: {code}");
+            Console.WriteLine($"[Echo] Тестовый код. {subject} для {to}: {code}");
             return true;
         }
 
-        if (!IsConfigured)
+        if (Host.Length == 0 || User.Length == 0 || Password.Length == 0)
         {
-            if (!env.IsDevelopment())
-            {
-                log.LogError("SMTP не настроен: письмо на {To} не отправлено", to);
-                return false;
-            }
-
-            // Режим разработки: письмо «отправляется» в консоль
-            Console.WriteLine($"[Echo] SMTP не настроен. {subject} для {to}: {code}");
-            return true;
+            log.LogError("SMTP не настроен. Укажите Smtp:Host, Smtp:User и Smtp:Password");
+            return false;
         }
 
-        var greeting = string.IsNullOrWhiteSpace(username) ? "Здравствуйте!" : $"Привет, {username}!";
-        using var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(FromName, User));
-        message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = subject;
-        message.Body = new BodyBuilder
-        {
-            TextBody = $"{greeting}\n\n{intro}\n\n{code}\n\nКод действует {EmailCodes.Lifetime.TotalMinutes:0} минут. " +
-                       "Если это были не вы, просто проигнорируйте письмо.\n\n— Echo",
-            HtmlBody = CodeHtml(greeting, intro, code)
-        }.ToMessageBody();
-
-        // Ход отправки виден в консоли сервера — по нему проще понять, где застряло письмо
-        Console.WriteLine($"[Echo] SMTP: отправка письма на {to} через {Host}:{Port}…");
         try
         {
-            // Без ответа сервера не ждём дольше 20 с (по умолчанию MailKit ждёт 2 минуты)
+            var greeting = string.IsNullOrWhiteSpace(username) ? "Здравствуйте!" : $"Привет, {username}!";
+            using var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(FromName, User));
+            message.To.Add(MailboxAddress.Parse(to));
+            message.Subject = subject;
+            message.Body = new BodyBuilder
+            {
+                TextBody = $"{greeting}\n\n{intro}\n\n{code}\n\nКод действует {EmailCodes.Lifetime.TotalMinutes:0} минут. " +
+                           "Если это были не вы, просто проигнорируйте письмо.\n\nEcho",
+                HtmlBody = CodeHtml(greeting, intro, code)
+            }.ToMessageBody();
+
             using var smtp = new SmtpClient { Timeout = 20_000 };
-            // Auto: порт 465 — TLS сразу, 587 — STARTTLS
-            await smtp.ConnectAsync(Host, Port, SecureSocketOptions.Auto, ct);
+            var security = Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            await smtp.ConnectAsync(Host, Port, security, ct);
             await smtp.AuthenticateAsync(User, Password, ct);
             await smtp.SendAsync(message, ct);
-            await smtp.DisconnectAsync(true, ct);
-            Console.WriteLine("[Echo] SMTP: письмо отправлено");
+
+            // Положительный ответ на DATA подтверждает приём письма. Ответ на QUIT для этого не нужен.
+            log.LogInformation("SMTP принял письмо с кодом");
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // Неверный пароль приложения, недоступный сервер, отклонённый адрес и т.п.
-            Console.WriteLine($"[Echo] SMTP: ошибка — {e.GetType().Name}: {e.Message}");
-            log.LogError(e, "Не удалось отправить письмо на {To}", to);
+            log.LogError(e, "Не удалось отправить код через {Host}:{Port}", Host, Port);
             return false;
         }
     }

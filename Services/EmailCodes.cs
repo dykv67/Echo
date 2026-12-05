@@ -55,9 +55,10 @@ public static class EmailCodes
         if (!await mailer.SendCodeAsync(email, code, purpose, username))
             return "Не удалось отправить письмо. Проверьте адрес или попробуйте позже";
 
+        var sentAt = DateTime.UtcNow;
         entry.CodeHash = Hash(code);
-        entry.ExpiresAt = DbTime.Stamp(now + Lifetime);
-        entry.SentAt = DbTime.Stamp(now);
+        entry.ExpiresAt = DbTime.Stamp(sentAt + Lifetime);
+        entry.SentAt = DbTime.Stamp(sentAt);
         entry.SendCount++;
         entry.Attempts = 0;
         fill?.Invoke(entry);

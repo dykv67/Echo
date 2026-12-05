@@ -7,11 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Секреты (пароль SMTP, при желании — ключ сессий) лежат не в appsettings.json, а в secrets.json
-// рядом с ним; файл не попадает в репозиторий (.gitignore). Переменные окружения важнее обоих файлов.
-builder.Configuration
-    .AddJsonFile("secrets.json", optional: true, reloadOnChange: false)
-    .AddEnvironmentVariables();
+// Файл secrets.json сохраняет совместимость с прежними настройками.
+// Локальные User Secrets имеют приоритет над ним, а переменные окружения над обоими.
+builder.Configuration.AddJsonFile("secrets.json", optional: true, reloadOnChange: false);
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
+builder.Configuration.AddEnvironmentVariables();
 
 builder.AddEchoServerLimits();
 builder.Services.AddEchoForwardedHeaders(builder.Configuration);

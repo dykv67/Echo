@@ -186,9 +186,12 @@ public class AuthController(EchoDbContext db, TokenService tokens, Mailer mailer
             if (pending?.PasswordHash != null && PasswordService.Verify(new User { PasswordHash = pending.PasswordHash }, password))
                 return Conflict(new
                 {
-                    message = "Почта не подтверждена. Введите код из письма",
+                    message = mailer.UsesConsole
+                        ? "Почта не подтверждена. Введите код из консоли сервера"
+                        : "Почта не подтверждена. Введите код из письма",
                     pending = true,
                     email,
+                    codeInConsole = mailer.UsesConsole,
                     resendIn = EmailCodes.ResendInSeconds(pending)
                 });
 
@@ -293,13 +296,22 @@ public class AuthController(EchoDbContext db, TokenService tokens, Mailer mailer
     {
         message = CodeSentMessage(emailKey, purpose),
         email = emailKey,
+        codeInConsole = mailer.UsesConsole,
         resendIn = EmailCodes.ResendInSeconds(await EmailCodes.FindAsync(Db, emailKey, purpose))
     };
 
     // При сбросе пароля текст осторожный: тот же ответ получает и почта, для которой аккаунта нет
-    private static string CodeSentMessage(string emailKey, string purpose) => purpose == EmailCode.Reset
-        ? "Если аккаунт с этой почтой есть, код отправлен на " + emailKey
-        : "Код отправлен на " + emailKey;
+    private string CodeSentMessage(string emailKey, string purpose)
+    {
+        if (mailer.UsesConsole)
+            return purpose == EmailCode.Reset
+                ? "Если аккаунт с этой почтой есть, код выведен в консоль сервера"
+                : "Код выведен в консоль сервера";
+
+        return purpose == EmailCode.Reset
+            ? "Если аккаунт с этой почтой есть, код отправлен на " + emailKey
+            : "Код отправлен на " + emailKey;
+    }
 
     /// <summary>
     /// Запрос кода сброса для почты без аккаунта. Отвечаем так же, как при настоящей отправке, —
@@ -313,6 +325,7 @@ public class AuthController(EchoDbContext db, TokenService tokens, Mailer mailer
         {
             message = CodeSentMessage(emailKey, EmailCode.Reset),
             email = emailKey,
+            codeInConsole = mailer.UsesConsole,
             resendIn = (int)EmailCodes.ResendCooldown.TotalSeconds
         });
     }

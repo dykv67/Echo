@@ -835,6 +835,7 @@ const S = {
   auth: "in",               // окно входа: in | reg | code (код регистрации) | forgot | reset (новый пароль) | help, helpdone (код не пришёл)
   helpBack: "code",         // с какого шага ввода кода открыли «Код не пришёл?» (code | reset)
   authMail: "",             // почта, на которую отправлен код
+  codeInConsole: false,     // тестовый код доступен в терминале локального сервера
   regDraft: null,           // введённые при регистрации имя и почта — чтобы вернуться и исправить
   resendAt: 0,              // когда можно запросить код повторно (мс)
   mr: null,                 // прямоугольник кнопки, у которой открыто меню
@@ -5516,7 +5517,7 @@ const infoList = rows => `<dl class="tinfo">` +
 
 /** Поле для шестизначного кода; одно поле, чтобы код можно было вставить целиком. */
 const codeField = () =>
-  `<label class="fld">${t("Код из письма")}<input name="c" class="otp" required inputmode="numeric" autocomplete="one-time-code" ` +
+  `<label class="fld">${t(S.codeInConsole ? "Код из консоли сервера" : "Код из письма")}<input name="c" class="otp" required inputmode="numeric" autocomplete="one-time-code" ` +
   `maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>`;
 
 /**
@@ -5524,6 +5525,12 @@ const codeField = () =>
  * почты, чтобы через «Забыли пароль?» нельзя было проверить, есть ли аккаунт.
  */
 const codeSentNote = () => {
+  if (S.codeInConsole) {
+    const note = S.auth == "reset"
+      ? "Если аккаунт с этой почтой есть, код выведен в консоль сервера"
+      : "Код выведен в консоль сервера";
+    return `<p class="hint" style="padding:0">${t(note)}.</p>`;
+  }
   const email = `<b>${esc(S.authMail)}</b>`;
   const sent = S.auth == "reset"
     ? t("Если аккаунт с почтой {email} есть, на неё отправлен шестизначный код.", { email })
@@ -5539,7 +5546,7 @@ const resendButton = purpose => `<button type="button" class="btn g" data-a="res
  * пароля): подсказка про VPN (с ним письма с кодом иногда задерживаются или не доходят) и кнопка
  * обращения к модераторам, если код так и не пришёл (шаг help).
  */
-const codeTrouble = () =>
+const codeTrouble = () => S.codeInConsole ? "" :
   `<div class="vpn">${icon("shield")}<p><b>${t("Включён VPN?")}</b> ${t("Письмо с кодом может задержаться или не дойти. Выключите VPN и отправьте код ещё раз.")}</p></div>` +
   `<button type="button" class="btn g cdhelp" data-a="codehelp">${icon("chat")}${t("Код не пришёл? Написать модератору")}</button>`;
 
@@ -5606,10 +5613,11 @@ function authModal() {
   }
 }
 
-/** Переход к шагу ввода кода: step — code | reset, r — ответ сервера { email, resendIn }. */
+/** Открывает ввод кода и показывает, где искать код при текущей настройке сервера. */
 function showCodeStep(step, r) {
   S.auth = step;
   S.authMail = r.email || S.authMail;
+  S.codeInConsole = r.codeInConsole === true;
   showAuth();
   startResendTimer(r.resendIn);
 }
@@ -6875,8 +6883,9 @@ const A = {
   async resend(el, purpose) {
     el.disabled = true;
     const r = await act(() => api("/auth/code/resend", { method: "POST", body: { email: S.authMail, purpose } }));
-    startResendTimer(r ? r.resendIn : 0);
-    if (r) toast(t("Новый код отправлен"));
+    if (r && S.codeInConsole !== (r.codeInConsole === true)) showCodeStep(S.auth, r);
+    else startResendTimer(r ? r.resendIn : 0);
+    if (r) toast(t(S.codeInConsole ? "Код выведен в консоль сервера" : "Новый код отправлен"));
   },
   avm() {
     const drop = $("#dr");
